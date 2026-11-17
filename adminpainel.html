@@ -15,6 +15,13 @@
             }
         }
     </script>
+    <style>
+      [data-notif-badge]:not(.hidden) { animation: notif-pulse 1.4s ease-in-out infinite; }
+      @keyframes notif-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.55); }
+        50% { box-shadow: 0 0 0 6px rgba(239,68,68,0); }
+      }
+    </style>
 </head>
 <body class="bg-light min-h-screen">
     <header class="bg-primary text-white py-4 px-4">
@@ -22,6 +29,10 @@
             <h1 class="text-xl font-bold">⚙️ Painel Administrativo</h1>
             <div class="flex items-center gap-4">
                 <span id="nomeUsuario" class="text-sm text-secondary"></span>
+                <button type="button" id="btnBellGestao" class="relative text-secondary hover:text-white" title="Avisos da gestão">
+                    <i class="fa fa-bell text-lg"></i>
+                    <span data-notif-badge class="hidden absolute -top-1 -right-2 min-w-[18px] h-[18px] bg-red-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center px-1">0</span>
+                </button>
                 <a href="index.html" class="text-sm hover:text-secondary">← Site</a>
                 <button id="btnSair" class="text-sm bg-red-600 px-3 py-1 rounded hover:bg-red-700">Sair</button>
             </div>
@@ -38,6 +49,26 @@
 
         <!-- Conteúdo autorizado -->
         <div id="conteudo" class="space-y-8">
+
+            <!-- Notificações da gestão (fase 1) -->
+            <section id="secNotifGestao" class="bg-white p-5 rounded-xl shadow border border-blue-100">
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-primary"><i class="fa fa-bell text-secondary"></i> Avisos da gestão</h2>
+                        <p class="text-xs text-gray-500 mt-0.5">Novos cadastros e alterações de membros neste aparelho.</p>
+                        <p id="pushStatusGestao" class="text-xs text-gray-400 mt-1">Toque em ativar neste aparelho (no iPhone, abra pelo ícone instalado).</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="btnAtivarPushGestao" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-accent">
+                            <i class="fa fa-mobile"></i> Ativar notificações
+                        </button>
+                        <button type="button" id="btnMarcarLidasGestao" class="border border-gray-300 text-gray-700 px-3 py-2 rounded-lg text-sm font-bold hover:bg-gray-50">
+                            Marcar lidas
+                        </button>
+                    </div>
+                </div>
+                <div id="listaNotifGestao" class="max-h-72 overflow-y-auto divide-y divide-gray-100 border rounded-lg bg-gray-50/50"></div>
+            </section>
             
             <!-- GESTOR APENAS: Nomear Administradores (máx. 3) — busca entre membros -->
             <section id="secNomearAdmins" data-only-gestor="1" class="bg-white p-6 rounded-xl shadow">
@@ -320,9 +351,12 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
     <script src="firebase-config.js"></script>
     <script src="nuvem.js"></script>
     <script src="conta.js"></script>
+    <script src="notificacoes-gestao.js"></script>
+    <script src="push-notify.js"></script>
     <script>
         // === VERIFICAÇÃO DE SESSÃO (gestor = mandachuva; admin = secretaria) ===
         const usuarioLogado = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
@@ -2266,5 +2300,83 @@
 })();
 </script>
 
+
+<script>
+(function () {
+  function bootNotifGestao() {
+    try {
+      if (window.NotifGestao) {
+        NotifGestao.syncDeMembros();
+        NotifGestao.renderLista('listaNotifGestao');
+        NotifGestao.atualizarBadge();
+      }
+    } catch (e) {}
+
+    var btn = document.getElementById('btnAtivarPushGestao');
+    var st = document.getElementById('pushStatusGestao');
+    function setSt(msg, ok) {
+      if (!st) return;
+      st.textContent = msg || '';
+      st.className = 'text-xs mt-1 ' + (ok ? 'text-green-700' : 'text-gray-400');
+    }
+    if (btn && window.IBNPush) {
+      btn.addEventListener('click', function () {
+        setSt('Ativando…', false);
+        var nome = '';
+        try {
+          if (typeof getUsuarioLogado === 'function') {
+            var u = getUsuarioLogado();
+            nome = (u && (u.nome || u.usuario)) || 'Gestão';
+          }
+        } catch (e) {}
+        IBNPush.ativar('gestao', { nome: nome || 'Gestão' }).then(function (r) {
+          if (r && r.ok) {
+            setSt(r.mensagem || 'Ativo neste aparelho.', true);
+            if (window.NotifGestao) {
+              NotifGestao.atualizarBadge();
+              IBNPush.syncBadgeFromNotifGestao();
+            }
+          } else {
+            setSt((r && r.mensagem) || (r && r.motivo) || 'Não foi possível ativar.', false);
+          }
+        });
+      });
+      if (IBNPush.isStandalone && IBNPush.isStandalone()) {
+        setSt('App instalado — pode ativar as notificações.', false);
+      }
+    }
+    var btnLidas = document.getElementById('btnMarcarLidasGestao');
+    if (btnLidas && window.NotifGestao) {
+      btnLidas.addEventListener('click', function () {
+        NotifGestao.marcarTodasLidas();
+        NotifGestao.renderLista('listaNotifGestao');
+        NotifGestao.atualizarBadge();
+      });
+    }
+    var bell = document.getElementById('btnBellGestao');
+    if (bell) {
+      bell.addEventListener('click', function () {
+        var sec = document.getElementById('secNotifGestao');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+    // Re-sync when page visible
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden && window.NotifGestao) {
+        try {
+          NotifGestao.syncDeMembros();
+          NotifGestao.renderLista('listaNotifGestao');
+          NotifGestao.atualizarBadge();
+        } catch (e) {}
+      }
+    });
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(bootNotifGestao, 400); });
+  } else {
+    setTimeout(bootNotifGestao, 400);
+  }
+})();
+</script>
 </body>
 </html>

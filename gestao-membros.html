@@ -49,6 +49,9 @@
                     <button type="button" id="btnForcarEnvioCadastros" class="bg-secondary text-primary px-4 py-2 rounded-lg text-sm font-bold hover:opacity-90 whitespace-nowrap border border-yellow-600">
                         <i class="fa fa-cloud-upload"></i> Subir cadastros que faltam
                     </button>
+                    <button type="button" id="btnAtivarPushGestaoMembros" class="bg-white text-primary border border-primary px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-50 whitespace-nowrap" title="Receber avisos neste aparelho">
+                        <i class="fa fa-bell"></i> Ativar avisos
+                    </button>
                 </div>
             </div>
             <p id="avisoForce24h" class="hidden mt-2 text-xs text-amber-900 bg-amber-100 border border-amber-300 rounded-lg px-3 py-2">
@@ -198,9 +201,12 @@
 
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
     <script src="firebase-config.js"></script>
     <script src="nuvem.js"></script>
     <script src="conta.js"></script>
+    <script src="notificacoes-gestao.js"></script>
+    <script src="push-notify.js"></script>
     <script>
         const usuario = getUsuarioLogado();
         if (!usuario || !isAdmin(usuario)) {
@@ -1053,5 +1059,42 @@
             }
         })();
     </script>
+
+<script>
+(function () {
+  function bootPushGestaoMembros() {
+    try {
+      if (window.NotifGestao) {
+        NotifGestao.syncDeMembros();
+        NotifGestao.atualizarBadge();
+      }
+    } catch (e) {}
+    var btn = document.getElementById('btnAtivarPushGestaoMembros');
+    if (btn && window.IBNPush) {
+      btn.addEventListener('click', function () {
+        var nome = 'Gestão';
+        try {
+          if (typeof getUsuarioLogado === 'function') {
+            var u = getUsuarioLogado();
+            if (u) nome = u.nome || u.usuario || nome;
+          }
+        } catch (e) {}
+        IBNPush.ativar('gestao', { nome: nome }).then(function (r) {
+          alert((r && r.mensagem) || (r && r.ok ? 'Ativo' : 'Não ativado'));
+          if (r && r.ok && window.NotifGestao) {
+            NotifGestao.atualizarBadge();
+            IBNPush.syncBadgeFromNotifGestao();
+          }
+        });
+      });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () { setTimeout(bootPushGestaoMembros, 500); });
+  } else {
+    setTimeout(bootPushGestaoMembros, 500);
+  }
+})();
+</script>
 </body>
 </html>

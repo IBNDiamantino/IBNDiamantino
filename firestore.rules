@@ -52,6 +52,17 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Push notifications (gestão)
+    match /pushTokens/{id} {
+      allow read, write: if true;
+    }
+    match /pushFila/{id} {
+      allow read, write: if true;
+    }
+    match /notificacoes/{doc} {
+      allow read, write: if true;
+    }
+
     // demais coleções: bloqueado por padrão
     match /{document=**} {
       allow read, write: if false;
