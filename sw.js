@@ -1,5 +1,7 @@
-/* IBN Diamantino — Service Worker + Push + Badge */
-const CACHE_NAME = 'ibn-v3-push';
+/* IBN Diamantino — Service Worker + Push + Badge
+   v4-20261121 — corrige cache da API do YouTube (não cachear googleapis/ytimg)
+*/
+const CACHE_NAME = 'ibn-v4-20261121';
 const PRECACHE = [
   './icon-192.png',
   './icon-512.png',
@@ -48,10 +50,26 @@ self.addEventListener('message', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
+
+  // NUNCA cachear API do YouTube / Google / thumbnails do YouTube
+  // (era isso que deixava a lista de vídeos congelada no PWA)
+  if (
+    url.hostname.includes('googleapis.com') ||
+    url.hostname.includes('youtube.com') ||
+    url.hostname.includes('ytimg.com') ||
+    url.hostname.includes('ggpht.com') ||
+    url.hostname.includes('googleusercontent.com')
+  ) {
+    event.respondWith(fetch(req));
+    return;
+  }
+
   const isDoc = req.mode === 'navigate' ||
     (url.origin === self.location.origin && /\.(html?|js|css)(\?|$)/i.test(url.pathname));
 
+  // HTML / JS / CSS do site → network-first (sempre tenta rede, grava no cache para offline)
   if (isDoc) {
     event.respondWith(
       fetch(req).then(res => {
@@ -63,6 +81,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Demais recursos do próprio site (imagens, fontes etc.) → cache-first
   event.respondWith(
     caches.match(req).then(cached => cached || fetch(req).then(res => {
       const copy = res.clone();

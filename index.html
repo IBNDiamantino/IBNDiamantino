@@ -2697,7 +2697,31 @@
                 // Lista de células sempre aparece (mesmo se o mapa falhar)
                 try { renderizarListaCompacta(); } catch (e) {}
                 if ('serviceWorker' in navigator) {
-                    navigator.serviceWorker.register('sw.js').catch(function() {});
+                    navigator.serviceWorker.register('sw.js').then(function(reg) {
+                        // Força checagem de atualização do SW
+                        try { reg.update(); } catch (e) {}
+                        reg.addEventListener('updatefound', function() {
+                            var novo = reg.installing;
+                            if (!novo) return;
+                            novo.addEventListener('statechange', function() {
+                                if (novo.state === 'installed' && navigator.serviceWorker.controller) {
+                                    // Novo SW pronto → assume imediatamente
+                                    try { novo.postMessage({ type: 'SKIP_WAITING' }); } catch (e) {}
+                                }
+                            });
+                        });
+                    }).catch(function() {});
+
+                    // Quando o novo SW assume o controle, recarrega a página
+                    if (!window.__ibnSwRefreshBound) {
+                        window.__ibnSwRefreshBound = true;
+                        var refreshing = false;
+                        navigator.serviceWorker.addEventListener('controllerchange', function() {
+                            if (refreshing) return;
+                            refreshing = true;
+                            window.location.reload();
+                        });
+                    }
                 }
 
                 // Controles do player
