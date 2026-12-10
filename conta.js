@@ -6428,6 +6428,77 @@ function salvarConteudoTeologia(dados) {
     return { sucesso: true, item: item };
 }
 
+
+/** Remove inscrição de Teologia de forma permanente (sem rastro). Uso típico em testes. */
+
+/**
+ * Salva respostas da entrevista presencial (preenchidas por pastor/secretaria)
+ * vinculadas à inscrição. Permite consultar depois o que cada um respondeu.
+ */
+function salvarRespostasEntrevistaTeologia(id, respostas, meta) {
+    if (!podeGerenciarTeologia()) {
+        return { sucesso: false, mensagem: 'Sem permissão. Apenas admin ou gestor.' };
+    }
+    if (!id) return { sucesso: false, mensagem: 'Inscrição inválida.' };
+    var lista = lerTeologiaInscricoes();
+    var idx = lista.findIndex(function (x) { return String(x.id) === String(id); });
+    if (idx < 0) return { sucesso: false, mensagem: 'Inscrição não encontrada.' };
+    var u = typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null;
+    lista[idx].respostasFormulario = respostas && typeof respostas === 'object' ? respostas : {};
+    lista[idx].entrevistaPreenchidaEm = new Date().toISOString();
+    lista[idx].entrevistaPreenchidaPor = (u && (u.nome || u.usuario)) || 'gestão';
+    if (meta && meta.observacaoEntrevista != null) {
+        lista[idx].observacaoEntrevista = String(meta.observacaoEntrevista);
+    }
+    lista[idx].atualizadoEm = new Date().toISOString();
+    salvarTeologiaInscricoes(lista);
+    try {
+        if (typeof enviarInscricaoTeologiaNuvem === 'function') {
+            enviarInscricaoTeologiaNuvem(lista[idx]).catch(function () {});
+        } else if (typeof IBNTeologiaCloud !== 'undefined' && IBNTeologiaCloud.salvarInscricao) {
+            IBNTeologiaCloud.salvarInscricao(lista[idx]).catch(function () {});
+        } else if (typeof IBNNuvem !== 'undefined' && IBNNuvem.salvarTeologiaInscricaoNuvem) {
+            IBNNuvem.salvarTeologiaInscricaoNuvem(lista[idx]).catch(function () {});
+        }
+    } catch (eN) {}
+    return { sucesso: true, item: lista[idx] };
+}
+
+function excluirInscricaoTeologia(id) {
+    if (!podeGerenciarTeologia()) {
+        return { sucesso: false, mensagem: 'Sem permissão. Apenas admin ou gestor.' };
+    }
+    if (!id) return { sucesso: false, mensagem: 'ID inválido.' };
+    var lista = lerTeologiaInscricoes();
+    var item = lista.find(function (x) { return String(x.id) === String(id); });
+    var nova = lista.filter(function (x) { return String(x.id) !== String(id); });
+    if (nova.length === lista.length) {
+        return { sucesso: false, mensagem: 'Inscrição não encontrada.' };
+    }
+    // remove flag de acesso no membro, se houver
+    try {
+        if (item && item.membroId && typeof lerMembros === 'function' && typeof salvarMembros === 'function') {
+            var membros = lerMembros();
+            var mi = membros.findIndex(function (m) { return String(m.id) === String(item.membroId); });
+            if (mi >= 0) {
+                membros[mi].teologiaLiberado = false;
+                salvarMembros(membros);
+            }
+        }
+    } catch (e) {}
+    salvarTeologiaInscricoes(nova);
+    // apaga na nuvem
+    try {
+        if (typeof IBNTeologiaCloud !== 'undefined' && IBNTeologiaCloud.removerInscricao) {
+            IBNTeologiaCloud.removerInscricao(id).catch(function () {});
+        }
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.removerTeologiaInscricaoNuvem) {
+            IBNNuvem.removerTeologiaInscricaoNuvem(id).catch(function () {});
+        }
+    } catch (eN) {}
+    return { sucesso: true };
+}
+
 function removerConteudoTeologia(id) {
     if (!podeGerenciarTeologia()) return { sucesso: false, mensagem: 'Sem permissão.' };
     var lista = lerTeologiaConteudos().filter(function (x) { return String(x.id) !== String(id); });

@@ -406,6 +406,19 @@ const IBNTeologiaCloud = (function () {
         });
     }
 
+
+    async function removerInscricao(id) {
+        var sb = getClient();
+        if (!sb) return { sucesso: false, mensagem: 'Supabase não disponível' };
+        try {
+            var { error } = await sb.from('teologia_inscricoes').delete().eq('id', String(id));
+            if (error) return { sucesso: false, mensagem: error.message || String(error) };
+            return { sucesso: true };
+        } catch (e) {
+            return { sucesso: false, mensagem: (e && e.message) || String(e) };
+        }
+    }
+
     async function salvarInscricao(item) {
         var sb = getClient();
         if (!sb) return { sucesso: false, mensagem: 'Supabase não disponível' };
@@ -480,6 +493,7 @@ const IBNTeologiaCloud = (function () {
     return {
         ativo: ativo,
         salvarInscricao: salvarInscricao,
+        removerInscricao: removerInscricao,
         puxarInscricoes: puxarInscricoes,
         salvarConteudo: salvarConteudo,
         puxarConteudos: puxarConteudos,

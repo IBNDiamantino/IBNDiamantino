@@ -2264,6 +2264,17 @@ const IBNNuvem = (function () {
         }
     }
 
+    async function removerTeologiaInscricaoNuvem(id) {
+        try {
+            var db = getDb();
+            if (!db) return { sucesso: false, mensagem: 'Firebase indisponível' };
+            await db.collection('teologia_inscricoes').doc(String(id)).delete();
+            return { sucesso: true };
+        } catch (e) {
+            return { sucesso: false, mensagem: (e && e.message) || String(e) };
+        }
+    }
+
     async function removerTeologiaConteudoNuvem(id) {
         if (!iniciar() || !db || !id) return { sucesso: false, mensagem: ultimoErro || 'Nuvem offline' };
         try {
@@ -2334,6 +2345,7 @@ const IBNNuvem = (function () {
         puxarTeologiaInscricoesParaLocal: puxarTeologiaInscricoesParaLocal,
         salvarTeologiaConteudoNuvem: salvarTeologiaConteudoNuvem,
         puxarTeologiaConteudosParaLocal: puxarTeologiaConteudosParaLocal,
+        removerTeologiaInscricaoNuvem: removerTeologiaInscricaoNuvem,
         removerTeologiaConteudoNuvem: removerTeologiaConteudoNuvem
     };
 })();
