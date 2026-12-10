@@ -6070,3 +6070,234 @@ function gerarCartazEscalaCelulaPng(nomeCelula, linha, temaId, textoForm, refFor
     );
 }
 
+
+// ==============================================
+// FORMAÇÃO EM TEOLOGIA — pré-seleção, aprovação e conteúdos
+// Acesso aos links só após liberação expressa (admin/gestor)
+// ==============================================
+const CHAVE_TEOLOGIA_INSCRICOES = 'ibn_teologia_inscricoes';
+const CHAVE_TEOLOGIA_CONTEUDOS = 'ibn_teologia_conteudos';
+
+function lerTeologiaInscricoes() {
+    try {
+        var lista = JSON.parse(localStorage.getItem(CHAVE_TEOLOGIA_INSCRICOES) || '[]');
+        return Array.isArray(lista) ? lista : [];
+    } catch (e) { return []; }
+}
+
+function salvarTeologiaInscricoes(lista) {
+    try { localStorage.setItem(CHAVE_TEOLOGIA_INSCRICOES, JSON.stringify(lista || [])); } catch (e) {}
+}
+
+function lerTeologiaConteudos() {
+    try {
+        var lista = JSON.parse(localStorage.getItem(CHAVE_TEOLOGIA_CONTEUDOS) || '[]');
+        return Array.isArray(lista) ? lista : [];
+    } catch (e) { return []; }
+}
+
+function salvarTeologiaConteudos(lista) {
+    try { localStorage.setItem(CHAVE_TEOLOGIA_CONTEUDOS, JSON.stringify(lista || [])); } catch (e) {}
+}
+
+function podeGerenciarTeologia(u) {
+    u = u || (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null);
+    if (!u) return false;
+    if (typeof isGestor === 'function' && isGestor(u)) return true;
+    if (typeof isAdmin === 'function' && isAdmin(u)) return true;
+    var n = String(u.nivel || '').toLowerCase();
+    return n === 'admin' || n === 'gestor';
+}
+
+/**
+ * Inscrição na Formação em Teologia: só membresia cadastrada (logada como membro).
+ * Visitantes, não logados e cadastros rejeitados/bloqueados não podem se inscrever.
+ */
+function podeInscreverTeologia(u) {
+    u = u || (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null);
+    if (!u || !u.id) return false;
+    if (u.tipo === 'visitante' || String(u.status || '').toLowerCase() === 'visitante') return false;
+    var st = String(u.status || 'aprovado').toLowerCase();
+    if (st === 'rejeitado' || st === 'excluido' || st === 'bloqueado') return false;
+    if (u.bloqueado) return false;
+    // Contas de sistema / gestão também podem (são da igreja)
+    return true;
+}
+
+/** Status: pre-selecao | aprovado | rejeitado | liberado */
+function registrarInscricaoTeologia(dados) {
+    if (!podeInscreverTeologia()) {
+        return null;
+    }
+    var lista = lerTeologiaInscricoes();
+    var item = {
+        id: dados.id || ('TEO-' + Date.now()),
+        nome: (dados.nome || '').trim(),
+        telefone: (dados.telefone || '').trim(),
+        email: (dados.email || '').trim(),
+        modalidade: dados.modalidade || '',
+        membro: dados.membro || '',
+        motivacao: (dados.motivacao || '').trim(),
+        status: 'pre-selecao',
+        membroId: dados.membroId || null,
+        criadoEm: dados.criadoEm || new Date().toISOString(),
+        atualizadoEm: new Date().toISOString(),
+        aprovadoPor: null,
+        aprovadoEm: null,
+        liberadoPor: null,
+        liberadoEm: null,
+        observacaoGestao: ''
+    };
+    lista.unshift(item);
+    salvarTeologiaInscricoes(lista.slice(0, 300));
+    return item;
+}
+
+function atualizarStatusTeologia(id, novoStatus, extra) {
+    if (!podeGerenciarTeologia()) {
+        return { sucesso: false, mensagem: 'Sem permissão. Apenas admin ou gestor.' };
+    }
+    var u = typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null;
+    var lista = lerTeologiaInscricoes();
+    var idx = lista.findIndex(function (x) { return String(x.id) === String(id); });
+    if (idx < 0) return { sucesso: false, mensagem: 'Inscrição não encontrada.' };
+    var st = String(novoStatus || '').toLowerCase();
+    if (['pre-selecao', 'aprovado', 'rejeitado', 'liberado'].indexOf(st) < 0) {
+        return { sucesso: false, mensagem: 'Status inválido.' };
+    }
+    lista[idx].status = st;
+    lista[idx].atualizadoEm = new Date().toISOString();
+    if (extra && extra.observacaoGestao != null) lista[idx].observacaoGestao = String(extra.observacaoGestao);
+    if (st === 'aprovado' || st === 'rejeitado') {
+        lista[idx].aprovadoPor = (u && (u.nome || u.usuario)) || 'gestão';
+        lista[idx].aprovadoEm = new Date().toISOString();
+    }
+    if (st === 'liberado') {
+        lista[idx].liberadoPor = (u && (u.nome || u.usuario)) || 'gestão';
+        lista[idx].liberadoEm = new Date().toISOString();
+        // vincula flag no cadastro do membro, se existir
+        try {
+            if (lista[idx].membroId && typeof lerMembros === 'function' && typeof salvarMembros === 'function') {
+                var membros = lerMembros();
+                var mi = membros.findIndex(function (m) { return String(m.id) === String(lista[idx].membroId); });
+                if (mi >= 0) {
+                    membros[mi].teologiaLiberado = true;
+                    membros[mi].teologiaModalidade = lista[idx].modalidade || '';
+                    membros[mi].teologiaLiberadoEm = lista[idx].liberadoEm;
+                    salvarMembros(membros);
+                }
+            }
+        } catch (e) {}
+    }
+    if (st === 'rejeitado' || st === 'pre-selecao') {
+        try {
+            if (lista[idx].membroId && typeof lerMembros === 'function' && typeof salvarMembros === 'function') {
+                var membros2 = lerMembros();
+                var mi2 = membros2.findIndex(function (m) { return String(m.id) === String(lista[idx].membroId); });
+                if (mi2 >= 0) {
+                    membros2[mi2].teologiaLiberado = false;
+                    salvarMembros(membros2);
+                }
+            }
+        } catch (e) {}
+    }
+    salvarTeologiaInscricoes(lista);
+    return { sucesso: true, item: lista[idx] };
+}
+
+function vincularMembroInscricaoTeologia(inscricaoId, membroId) {
+    if (!podeGerenciarTeologia()) return { sucesso: false, mensagem: 'Sem permissão.' };
+    var lista = lerTeologiaInscricoes();
+    var idx = lista.findIndex(function (x) { return String(x.id) === String(inscricaoId); });
+    if (idx < 0) return { sucesso: false, mensagem: 'Inscrição não encontrada.' };
+    lista[idx].membroId = membroId || null;
+    lista[idx].atualizadoEm = new Date().toISOString();
+    salvarTeologiaInscricoes(lista);
+    return { sucesso: true, item: lista[idx] };
+}
+
+function salvarConteudoTeologia(dados) {
+    if (!podeGerenciarTeologia()) return { sucesso: false, mensagem: 'Sem permissão.' };
+    var lista = lerTeologiaConteudos();
+    var id = dados.id || ('TC-' + Date.now());
+    var idx = lista.findIndex(function (x) { return String(x.id) === String(id); });
+    var item = {
+        id: id,
+        titulo: (dados.titulo || '').trim(),
+        url: (dados.url || '').trim(),
+        modalidade: dados.modalidade || 'ambas',
+        ordem: parseInt(dados.ordem, 10) || (lista.length + 1),
+        ativo: dados.ativo !== false,
+        atualizadoEm: new Date().toISOString()
+    };
+    if (!item.titulo || !item.url) return { sucesso: false, mensagem: 'Título e link são obrigatórios.' };
+    if (idx >= 0) lista[idx] = item;
+    else lista.push(item);
+    lista.sort(function (a, b) { return (a.ordem || 0) - (b.ordem || 0); });
+    salvarTeologiaConteudos(lista);
+    return { sucesso: true, item: item };
+}
+
+function removerConteudoTeologia(id) {
+    if (!podeGerenciarTeologia()) return { sucesso: false, mensagem: 'Sem permissão.' };
+    var lista = lerTeologiaConteudos().filter(function (x) { return String(x.id) !== String(id); });
+    salvarTeologiaConteudos(lista);
+    return { sucesso: true };
+}
+
+/**
+ * Verifica se o usuário logado pode ver os links do curso.
+ * Liberação expressa: status "liberado" na inscrição OU flag teologiaLiberado no membro.
+ */
+function membroTemAcessoTeologia(u) {
+    u = u || (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null);
+    if (!u) return false;
+    if (u.teologiaLiberado === true) return true;
+    var lista = lerTeologiaInscricoes();
+    var tel = String(u.telefone || '').replace(/\D/g, '');
+    var email = String(u.email || '').toLowerCase().trim();
+    var achou = lista.some(function (i) {
+        if (String(i.status).toLowerCase() !== 'liberado') return false;
+        if (i.membroId && String(i.membroId) === String(u.id)) return true;
+        var itel = String(i.telefone || '').replace(/\D/g, '');
+        if (tel && itel && (itel === tel || itel.slice(-9) === tel.slice(-9))) return true;
+        if (email && String(i.email || '').toLowerCase() === email) return true;
+        return false;
+    });
+    return achou;
+}
+
+function inscricoesTeologiaDoUsuario(u) {
+    u = u || (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null);
+    if (!u) return [];
+    var tel = String(u.telefone || '').replace(/\D/g, '');
+    var email = String(u.email || '').toLowerCase().trim();
+    return lerTeologiaInscricoes().filter(function (i) {
+        if (i.membroId && String(i.membroId) === String(u.id)) return true;
+        var itel = String(i.telefone || '').replace(/\D/g, '');
+        if (tel && itel && (itel === tel || itel.slice(-9) === tel.slice(-9))) return true;
+        if (email && String(i.email || '').toLowerCase() === email) return true;
+        return false;
+    });
+}
+
+function conteudosTeologiaParaUsuario(u) {
+    if (!membroTemAcessoTeologia(u)) return [];
+    u = u || (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null);
+    var inscs = inscricoesTeologiaDoUsuario(u);
+    var mod = '';
+    if (u && u.teologiaModalidade) mod = u.teologiaModalidade;
+    else if (inscs.length) mod = inscs[0].modalidade || '';
+    return lerTeologiaConteudos().filter(function (c) {
+        if (c.ativo === false) return false;
+        if (!c.modalidade || c.modalidade === 'ambas') return true;
+        if (!mod) return true;
+        if (mod.indexOf('1 ano') >= 0 || mod.indexOf('Inicial') >= 0) {
+            return c.modalidade === 'inicial' || c.modalidade === 'ambas';
+        }
+        if (mod.indexOf('3 anos') >= 0 || mod.indexOf('Completa') >= 0) {
+            return c.modalidade === 'completa' || c.modalidade === 'ambas';
+        }
+        return true;
+    });
+}

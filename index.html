@@ -271,6 +271,133 @@
         </div>
     </div>
 
+    <!-- ✅ MODAL — Formação em Teologia (IBN + IPE) -->
+    <div id="modalTeologia" class="fixed inset-0 bg-black/55 hidden items-center justify-center z-[95] p-3 sm:p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto shadow-2xl">
+            <div class="sticky top-0 bg-gradient-to-r from-primary to-accent text-white px-5 py-3.5 flex justify-between items-center rounded-t-2xl z-10">
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-secondary font-bold">IBN Diamantino + IPE</p>
+                    <h3 class="font-bold text-lg leading-tight">Formação em Teologia</h3>
+                </div>
+                <button type="button" id="btnFecharTeologia" class="text-3xl leading-none hover:opacity-80 pl-3" aria-label="Fechar">&times;</button>
+            </div>
+
+            <!-- Painel: informações do curso -->
+            <div id="painelTeologiaInfo" class="p-5 space-y-4 text-sm text-gray-700">
+                <p class="text-primary font-semibold text-base leading-snug">Aprofunde seu conhecimento. Desenvolva seu chamado. Prepare-se para servir.</p>
+                <p>A Igreja Batista Nacional de Diamantino, em parceria com o IPE, oferece uma formação teológica que une conhecimento bíblico, crescimento espiritual e capacitação ministerial, preparando discípulos e líderes para servir com excelência no Reino de Deus.</p>
+
+                <div>
+                    <h4 class="font-bold text-primary mb-2">Conteúdos da jornada</h4>
+                    <ul class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[13px]">
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Introdução à Teologia</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Teologia do AT e NT</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Hermenêutica e Exegese</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Cristologia</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Teologia do Espírito Santo</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> História da Igreja</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Homilética</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Liderança e Ética Cristã</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Aconselhamento Cristão</li>
+                        <li class="flex gap-2"><span class="text-secondary">•</span> Missões e Ministério</li>
+                    </ul>
+                </div>
+
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div class="rounded-xl border border-secondary/40 bg-amber-50/80 p-3">
+                        <p class="text-xs font-bold text-amber-800 uppercase tracking-wide">Formação Inicial</p>
+                        <p class="text-primary font-bold text-lg">1 ano</p>
+                        <p class="text-xs text-gray-600 mt-1">Aprofundar as Escrituras, fortalecer a fé e capacitar-se para servir na igreja local.</p>
+                    </div>
+                    <div class="rounded-xl border border-primary/30 bg-slate-50 p-3">
+                        <p class="text-xs font-bold text-primary uppercase tracking-wide">Formação Completa</p>
+                        <p class="text-primary font-bold text-lg">3 anos</p>
+                        <p class="text-xs text-gray-600 mt-1">Jornada bíblica, teológica, ministerial e pastoral para liderança e chamado.</p>
+                    </div>
+                </div>
+
+                <div class="rounded-xl bg-primary/5 border border-primary/15 p-3 space-y-2">
+                    <h4 class="font-bold text-primary">Como funciona?</h4>
+                    <p class="text-[13px]"><strong>EAD</strong> — aulas online, materiais e atividades, com flexibilidade de estudo.</p>
+                    <p class="text-[13px]"><strong>Encontro presencial mensal</strong> na IBN Diamantino: comunhão, troca de experiências e desenvolvimento ministerial.</p>
+                </div>
+
+                <div class="rounded-xl border border-amber-300 bg-amber-50 p-3 text-[13px]">
+                    <p class="font-bold text-amber-900 mb-1"><i class="fa fa-info-circle mr-1"></i> Processo seletivo</p>
+                    <p class="text-amber-900/90">Para ingressar, faça a inscrição na pré-seleção. Após a análise, se aprovado(a), você continua na formação.</p>
+                </div>
+
+                <p class="text-center text-primary font-semibold italic text-[13px]">Invista no seu crescimento, aprofunde suas raízes na Palavra e prepare-se para viver o chamado de Deus!</p>
+
+                <button type="button" id="btnAbrirInscricaoTeologia" class="w-full bg-secondary text-primary font-bold py-3.5 rounded-xl shadow hover:bg-yellow-400 transition text-base">
+                    <i class="fa fa-pencil-square-o mr-2"></i> Inscrever-se na pré-seleção
+                </button>
+            </div>
+
+            <!-- Painel: formulário de pré-seleção -->
+            <div id="painelTeologiaForm" class="hidden p-5 space-y-3 text-sm">
+                <button type="button" id="btnVoltarTeologiaInfo" class="text-primary text-xs font-bold hover:underline mb-1">
+                    ← Voltar às informações do curso
+                </button>
+                <h4 class="font-bold text-primary text-base">Inscrição — pré-seleção</h4>
+                <p class="text-xs text-gray-500">Preencha os dados. A equipe da IBN analisará e entrará em contato. Se aprovado(a), você segue para o curso.</p>
+                <form id="formTeologia" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Nome completo *</label>
+                        <input type="text" name="nome" id="teoNome" required minlength="3" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" placeholder="Seu nome completo">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">WhatsApp / telefone *</label>
+                        <input type="tel" name="telefone" id="teoTelefone" required minlength="10" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" placeholder="(65) 9 9999-9999">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">E-mail</label>
+                        <input type="email" name="email" id="teoEmail" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" placeholder="opcional">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Modalidade desejada *</label>
+                        <select name="modalidade" id="teoModalidade" required class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none bg-white">
+                            <option value="">Selecione...</option>
+                            <option value="Formação Inicial (1 ano)">Formação Inicial — 1 ano</option>
+                            <option value="Formação Completa (3 anos)">Formação Completa — 3 anos</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">É membro da IBN Diamantino? *</label>
+                        <select name="membro" id="teoMembro" required class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none bg-white">
+                            <option value="">Selecione...</option>
+                            <option value="Sim">Sim</option>
+                            <option value="Não">Não</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Por que deseja fazer esta formação?</label>
+                        <textarea name="motivacao" id="teoMotivacao" rows="3" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" placeholder="Conte um pouco do seu chamado ou objetivo (opcional)"></textarea>
+                    </div>
+                    <button type="submit" id="btnEnviarTeologia" class="w-full bg-secondary text-primary font-bold py-3.5 rounded-xl shadow hover:bg-yellow-400 transition">
+                        <i class="fa fa-paper-plane mr-2"></i> Enviar inscrição
+                    </button>
+                    <p id="msgTeologiaStatus" class="text-center text-xs hidden"></p>
+                </form>
+            </div>
+
+            <!-- Painel: sucesso -->
+            <div id="painelTeologiaOk" class="hidden p-6 text-center space-y-3">
+                <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 text-2xl">
+                    <i class="fa fa-check"></i>
+                </div>
+                <h4 class="font-bold text-primary text-lg">Inscrição enviada!</h4>
+                <p class="text-sm text-gray-600">Sua pré-seleção foi registrada. A equipe da IBN analisará e entrará em contato. Se aprovado(a), você continua a formação.</p>
+                <a id="linkWaTeologia" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 w-full bg-green-600 text-white font-bold py-3 rounded-xl hover:bg-green-700">
+                    <i class="fa fa-whatsapp"></i> Avisar a igreja no WhatsApp
+                </a>
+                <button type="button" id="btnFecharTeologiaOk" class="w-full border border-primary text-primary font-bold py-2.5 rounded-xl hover:bg-primary hover:text-white transition">
+                    Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- ✅ ALERTA DO DIA (barra dourada no topo — restaurada do que funcionava bem) -->
     <div id="alertaDoDia" class="hidden bg-secondary text-primary py-2.5 px-4 text-center font-bold shadow-sm">
         <span id="textoAlertaDia"></span>
@@ -324,7 +451,7 @@
                 </a>
                 <a href="#doacao" class="hover:text-secondary transition-colors">Doação</a>
                 <a href="adminlogin.html" id="linkGestao" class="hover:text-secondary transition-colors hidden font-semibold">Gestão</a>
-                <a href="#mais" class="hover:text-secondary transition-colors">Mais</a>
+                <a href="#mais" id="linkMaisTeologia" class="hover:text-secondary transition-colors" title="Contato e mais">Mais</a>
             </nav>
             <div class="flex items-center gap-2 sm:gap-3">
                 <!-- Sino: visível no celular e no computador (JS mostra só para gestor/líder) -->
@@ -370,6 +497,9 @@
                     <a href="#aniversariantes" id="linkMenuAnivMobile" role="button" class="block py-2 hover:text-secondary">Aniversariantes</a>
                 <a href="#devocional" class="menu-link py-3 border-b border-white/15">Devocional</a>
                 <a href="#oracao" class="menu-link py-3 border-b border-white/15">Oração</a>
+                <a href="#" id="linkMaisTeologiaMobile" role="button" class="menu-link py-3 border-b border-white/15 font-semibold text-secondary hidden">
+                    <i class="fa fa-book mr-1"></i> Formação em Teologia
+                </a>
                 <a href="adminlogin.html" id="linkGestaoMobile" class="menu-link py-3 border-b border-white/15 hidden font-semibold">Gestão</a>
             </nav>
             <div id="areaVisitanteMobile" class="flex flex-col gap-2 mt-3">
@@ -896,6 +1026,14 @@
                    class="inline-block bg-secondary text-primary px-6 py-3 rounded-md font-bold hover:bg-yellow-400">
                     <i class="fa fa-map-marker mr-2"></i> Como Chegar →
                 </a>
+                <div id="cardTeologiaPublico" class="hidden mt-8 max-w-md mx-auto rounded-2xl border border-secondary/40 bg-white/10 p-5 text-left">
+                    <p class="text-secondary text-xs font-bold uppercase tracking-wide mb-1">Formação · IBN + IPE</p>
+                    <h3 class="text-lg font-bold mb-2">Curso de Teologia</h3>
+                    <p class="text-sm text-white/85 mb-4">Formação Inicial (1 ano) ou Completa (3 anos). EAD + encontro presencial mensal. Inscreva-se na pré-seleção.</p>
+                    <button type="button" id="btnTeologiaSecaoMais" class="w-full bg-secondary text-primary font-bold py-3 rounded-xl hover:bg-yellow-400 transition">
+                        <i class="fa fa-book mr-2"></i> Ver curso e inscrever-se
+                    </button>
+                </div>
             </div>
         </section>
     </main>
@@ -3872,6 +4010,266 @@
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(paint, 400); });
     else setTimeout(paint, 400);
+})();
+</script>
+
+<script>
+/* Formação em Teologia — modal + pré-seleção (desktop "Mais" e menu mobile) */
+(function () {
+    var CHAVE = 'ibn_teologia_inscricoes';
+    var WA_IGREJA = '5565996292021';
+
+    function el(id) { return document.getElementById(id); }
+
+    function ehMembroParaTeologia() {
+        if (typeof podeInscreverTeologia === 'function') return !!podeInscreverTeologia();
+        try {
+            var u = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
+            if (!u || !u.id) return false;
+            if (u.tipo === 'visitante' || String(u.status || '').toLowerCase() === 'visitante') return false;
+            var st = String(u.status || '').toLowerCase();
+            if (st === 'rejeitado' || st === 'excluido' || st === 'bloqueado') return false;
+            return true;
+        } catch (e) { return false; }
+    }
+
+    /** Visitante / não logado: zero menção ao curso (card, menu, modal). Só membros. */
+    function atualizarVisibilidadeTeologia() {
+        var ok = ehMembroParaTeologia();
+        var card = el('cardTeologiaPublico');
+        var linkMob = el('linkMaisTeologiaMobile');
+        var btnInscr = el('btnAbrirInscricaoTeologia');
+        if (card) {
+            if (ok) card.classList.remove('hidden');
+            else card.classList.add('hidden');
+        }
+        if (linkMob) {
+            if (ok) linkMob.classList.remove('hidden');
+            else linkMob.classList.add('hidden');
+        }
+        if (btnInscr) {
+            if (ok) btnInscr.classList.remove('hidden');
+            else btnInscr.classList.add('hidden');
+        }
+        // se não é membro e o modal estava aberto, fecha
+        if (!ok) {
+            var m = el('modalTeologia');
+            if (m && !m.classList.contains('hidden')) {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+        }
+    }
+
+    function abrirModalTeologia(e) {
+        if (e) e.preventDefault();
+        // Só membros; visitante não vê o botão do card
+        if (!ehMembroParaTeologia()) {
+            atualizarVisibilidadeTeologia();
+            return;
+        }
+        var m = el('modalTeologia');
+        if (!m) return;
+        var menu = el('menuMobile');
+        if (menu && !menu.classList.contains('hidden')) {
+            menu.classList.add('hidden');
+            var icon = el('iconMenu');
+            if (icon) icon.className = 'fa fa-bars text-lg';
+        }
+        mostrarPainel('info');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        document.body.style.overflow = 'hidden';
+        atualizarVisibilidadeTeologia();
+        preencherSeLogado();
+    }
+
+    function fecharModalTeologia() {
+        var m = el('modalTeologia');
+        if (!m) return;
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        document.body.style.overflow = '';
+    }
+
+    function mostrarPainel(qual) {
+        var info = el('painelTeologiaInfo');
+        var form = el('painelTeologiaForm');
+        var ok = el('painelTeologiaOk');
+        if (info) info.classList.toggle('hidden', qual !== 'info');
+        if (form) form.classList.toggle('hidden', qual !== 'form');
+        if (ok) ok.classList.toggle('hidden', qual !== 'ok');
+    }
+
+    function preencherSeLogado() {
+        try {
+            var u = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
+            if (!u) return;
+            var n = el('teoNome');
+            var t = el('teoTelefone');
+            var em = el('teoEmail');
+            var mem = el('teoMembro');
+            if (n && !n.value) n.value = u.nome || '';
+            if (t && !t.value) t.value = u.telefone || u.whatsapp || '';
+            if (em && !em.value) em.value = u.email || '';
+            if (mem && !mem.value) mem.value = 'Sim';
+        } catch (err) {}
+    }
+
+    function salvarInscricao(dados) {
+        if (!ehMembroParaTeologia()) return null;
+        try {
+            var u = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
+            if (u && u.id) dados.membroId = u.id;
+        } catch (e) {}
+        if (typeof registrarInscricaoTeologia === 'function') {
+            var item = registrarInscricaoTeologia(dados);
+            if (!item) return null;
+            try {
+                if (window.IBNNuvem && typeof IBNNuvem.registrarAtividade === 'function') {
+                    IBNNuvem.registrarAtividade('teologia', 'Pré-seleção: ' + dados.nome + ' — ' + dados.modalidade, (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null));
+                }
+            } catch (e) {}
+            return item;
+        }
+        var lista = [];
+        try { lista = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { lista = []; }
+        if (!Array.isArray(lista)) lista = [];
+        dados.id = 'TEO-' + Date.now();
+        dados.criadoEm = new Date().toISOString();
+        dados.status = 'pre-selecao';
+        lista.unshift(dados);
+        try { localStorage.setItem(CHAVE, JSON.stringify(lista.slice(0, 200))); } catch (e) {}
+        return dados;
+    }
+
+    function montarTextoWa(d) {
+        return (
+            '📖 *Formação em Teologia — Pré-seleção*\n\n' +
+            '*Nome:* ' + d.nome + '\n' +
+            '*WhatsApp:* ' + d.telefone + '\n' +
+            (d.email ? '*E-mail:* ' + d.email + '\n' : '') +
+            '*Modalidade:* ' + d.modalidade + '\n' +
+            '*Membro IBN:* ' + d.membro + '\n' +
+            (d.motivacao ? '*Motivação:* ' + d.motivacao + '\n' : '') +
+            '\n_Inscrição enviada pelo site ibndiamantino.com.br_'
+        );
+    }
+
+    function irParaSecaoMais(e) {
+        if (e) e.preventDefault();
+        var menu = el('menuMobile');
+        if (menu && !menu.classList.contains('hidden')) {
+            menu.classList.add('hidden');
+            var icon = el('iconMenu');
+            if (icon) icon.className = 'fa fa-bars text-lg';
+        }
+        var sec = document.getElementById('mais');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else window.location.hash = 'mais';
+    }
+
+    function bind() {
+        var linkDesk = el('linkMaisTeologia');
+        var linkMob = el('linkMaisTeologiaMobile');
+        var btnSecao = el('btnTeologiaSecaoMais');
+        // "Mais" só leva ao final da página (card do curso, se membro) — não abre o modal
+        if (linkDesk) linkDesk.addEventListener('click', irParaSecaoMais);
+        // No celular, o item explícito "Formação em Teologia" também leva ao card no final
+        if (linkMob) linkMob.addEventListener('click', irParaSecaoMais);
+        // Só o botão do card abre o modal / inscrição
+        if (btnSecao) btnSecao.addEventListener('click', abrirModalTeologia);
+
+        var btnFechar = el('btnFecharTeologia');
+        var btnFecharOk = el('btnFecharTeologiaOk');
+        if (btnFechar) btnFechar.addEventListener('click', fecharModalTeologia);
+        if (btnFecharOk) btnFecharOk.addEventListener('click', fecharModalTeologia);
+
+        var modal = el('modalTeologia');
+        if (modal) {
+            modal.addEventListener('click', function (ev) {
+                if (ev.target === modal) fecharModalTeologia();
+            });
+        }
+
+        var btnInscr = el('btnAbrirInscricaoTeologia');
+        if (btnInscr) {
+            btnInscr.addEventListener('click', function () {
+                if (!ehMembroParaTeologia()) {
+                    atualizarVisibilidadeTeologia();
+                    return;
+                }
+                mostrarPainel('form');
+                preencherSeLogado();
+                try {
+                    var mem = el('teoMembro');
+                    if (mem) mem.value = 'Sim';
+                } catch (e) {}
+                var f = el('painelTeologiaForm');
+                if (f) f.scrollTop = 0;
+            });
+        }
+        var btnVoltar = el('btnVoltarTeologiaInfo');
+        if (btnVoltar) btnVoltar.addEventListener('click', function () { mostrarPainel('info'); });
+
+        var form = el('formTeologia');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var nome = (el('teoNome').value || '').trim();
+                var tel = (el('teoTelefone').value || '').trim();
+                var email = (el('teoEmail').value || '').trim();
+                var modalidade = el('teoModalidade').value;
+                var membro = el('teoMembro').value;
+                var motivacao = (el('teoMotivacao').value || '').trim();
+                if (nome.length < 3) { alert('Informe seu nome completo.'); return; }
+                if (tel.replace(/\D/g, '').length < 10) { alert('Informe um WhatsApp/telefone válido.'); return; }
+                if (!modalidade) { alert('Escolha a modalidade.'); return; }
+                if (!membro) { alert('Informe se é membro da IBN.'); return; }
+
+                if (!ehMembroParaTeologia()) {
+                    atualizarVisibilidadeTeologia();
+                    fecharModalTeologia();
+                    return;
+                }
+
+                var dados = { nome: nome, telefone: tel, email: email, modalidade: modalidade, membro: membro, motivacao: motivacao };
+                var salvo = salvarInscricao(dados);
+                if (!salvo) {
+                    fecharModalTeologia();
+                    atualizarVisibilidadeTeologia();
+                    return;
+                }
+
+                var link = el('linkWaTeologia');
+                if (link) {
+                    link.href = 'https://wa.me/' + WA_IGREJA + '?text=' + encodeURIComponent(montarTextoWa(dados));
+                }
+                mostrarPainel('ok');
+                form.reset();
+            });
+        }
+
+        // Escape fecha o modal
+        document.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Escape') {
+                var m = el('modalTeologia');
+                if (m && !m.classList.contains('hidden')) fecharModalTeologia();
+            }
+        });
+
+        atualizarVisibilidadeTeologia();
+        // reavalia após login/sessão carregar
+        setTimeout(atualizarVisibilidadeTeologia, 600);
+        setTimeout(atualizarVisibilidadeTeologia, 1500);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
+    else bind();
+
+    window.abrirModalTeologia = abrirModalTeologia;
+    window.atualizarVisibilidadeTeologia = atualizarVisibilidadeTeologia;
 })();
 </script>
 

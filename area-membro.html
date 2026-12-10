@@ -93,6 +93,14 @@
                     </div>
                 </div>
 
+                <div class="card border-2 border-secondary/40" id="cardTeologiaMembro">
+                    <h2 class="font-bold text-lg mb-2 text-primary">📖 Formação em Teologia</h2>
+                    <p class="text-xs text-gray-500 mb-3">IBN Diamantino + IPE · Conteúdos só com liberação da gestão</p>
+                    <div id="boxTeologiaStatus" class="text-sm text-gray-600 mb-3">Carregando...</div>
+                    <div id="boxTeologiaConteudos" class="space-y-2 text-sm hidden"></div>
+                    <a href="index.html#mais" id="linkTeoInscricaoArea" class="btn btn-gold inline-block mt-2 text-sm hidden">Inscrever-se na pré-seleção</a>
+                </div>
+
                 <div class="card">
                     <h2 class="font-bold text-lg mb-4 text-primary">Acesso Rápido</h2>
                     <div class="grid grid-cols-2 gap-3">
@@ -795,4 +803,86 @@
 })();
 </script>
 </body>
+
+<script>
+/* Área do membro — Formação em Teologia (conteúdo só se liberado) */
+(function () {
+    function el(id) { return document.getElementById(id); }
+
+    function statusTexto(st) {
+        st = String(st || '').toLowerCase();
+        if (st === 'pre-selecao') return { t: 'Sua inscrição está em pré-seleção. Aguarde a análise da gestão.', c: 'text-amber-800 bg-amber-50 border-amber-200' };
+        if (st === 'aprovado') return { t: 'Pré-seleção aprovada. Aguarde a liberação dos conteúdos pela gestão.', c: 'text-blue-900 bg-blue-50 border-blue-200' };
+        if (st === 'liberado') return { t: 'Acesso liberado pela gestão. Os materiais do curso estão abaixo.', c: 'text-emerald-900 bg-emerald-50 border-emerald-200' };
+        if (st === 'rejeitado') return { t: 'Inscrição não aprovada neste momento. Em caso de dúvida, fale com a secretaria.', c: 'text-red-800 bg-red-50 border-red-200' };
+        return null;
+    }
+
+    function render() {
+        var stBox = el('boxTeologiaStatus');
+        var contBox = el('boxTeologiaConteudos');
+        var linkIns = el('linkTeoInscricaoArea');
+        if (!stBox) return;
+        var u = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
+        if (!u) {
+            stBox.textContent = 'Faça login para ver o status da formação.';
+            return;
+        }
+
+        var inscs = (typeof inscricoesTeologiaDoUsuario === 'function') ? inscricoesTeologiaDoUsuario(u) : [];
+        var temAcesso = (typeof membroTemAcessoTeologia === 'function') && membroTemAcessoTeologia(u);
+
+        if (!inscs.length && !temAcesso) {
+            stBox.innerHTML = '<p>Você ainda não se inscreveu na Formação em Teologia.</p>';
+            if (linkIns) linkIns.classList.remove('hidden');
+            if (contBox) { contBox.classList.add('hidden'); contBox.innerHTML = ''; }
+            return;
+        }
+
+        if (linkIns) linkIns.classList.add('hidden');
+
+        // pega o status mais relevante (liberado > aprovado > pre > rejeitado)
+        var ordem = { liberado: 4, aprovado: 3, 'pre-selecao': 2, rejeitado: 1 };
+        inscs.sort(function (a, b) {
+            return (ordem[String(b.status).toLowerCase()] || 0) - (ordem[String(a.status).toLowerCase()] || 0);
+        });
+        var top = inscs[0];
+        var info = top ? statusTexto(top.status) : null;
+        if (temAcesso && (!top || String(top.status).toLowerCase() !== 'liberado')) {
+            info = statusTexto('liberado');
+        }
+        if (info) {
+            stBox.innerHTML = '<div class="rounded-lg border px-3 py-2 text-sm ' + info.c + '">' + info.t +
+                (top && top.modalidade ? '<br><span class="text-xs opacity-80">Modalidade: ' + top.modalidade + '</span>' : '') +
+                '</div>';
+        } else {
+            stBox.innerHTML = '<p class="text-gray-500">Sem status de inscrição.</p>';
+        }
+
+        if (temAcesso && contBox && typeof conteudosTeologiaParaUsuario === 'function') {
+            var lista = conteudosTeologiaParaUsuario(u);
+            if (!lista.length) {
+                contBox.classList.remove('hidden');
+                contBox.innerHTML = '<p class="text-xs text-gray-500">Acesso liberado. A gestão ainda não publicou links de conteúdo.</p>';
+            } else {
+                contBox.classList.remove('hidden');
+                contBox.innerHTML = '<p class="font-bold text-primary text-sm mb-1">Materiais liberados</p>' +
+                    lista.map(function (c) {
+                        return '<a href="' + (c.url || '#') + '" target="_blank" rel="noopener" class="flex items-center gap-2 p-3 rounded-lg bg-primary/5 border border-primary/15 hover:bg-secondary/20 transition">' +
+                            '<i class="fa fa-external-link text-secondary"></i>' +
+                            '<span class="font-semibold text-primary text-sm">' + (c.titulo || 'Material') + '</span>' +
+                            '</a>';
+                    }).join('');
+            }
+        } else if (contBox) {
+            contBox.classList.add('hidden');
+            contBox.innerHTML = '';
+        }
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(render, 400); });
+    else setTimeout(render, 400);
+})();
+</script>
+
 </html>

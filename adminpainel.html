@@ -346,6 +346,71 @@
                 <div id="listaInscritosEventos" class="space-y-2 text-sm"></div>
                 <button type="button" id="btnBaixarInscritos" class="mt-2 text-sm font-bold text-primary underline">Baixar CSV de inscritos</button>
             </section>
+
+            <!-- Formação em Teologia — gestão (admin / gestor) -->
+            <section id="secTeologiaGestao" class="bg-white p-6 rounded-xl shadow border-2 border-secondary/50">
+                <h2 class="text-xl font-bold text-primary mb-1">📖 Formação em Teologia</h2>
+                <p class="text-sm text-gray-600 mb-4">
+                    Pré-seleção, aprovação e <strong>liberação expressa</strong> dos conteúdos.
+                    Membros comuns <strong>não</strong> veem links do curso até a gestão liberar.
+                </p>
+
+                <div class="flex flex-wrap gap-2 mb-4 text-sm">
+                    <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-bold">Pré-seleção: <span id="teoCntPre">0</span></span>
+                    <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-bold">Aprovados: <span id="teoCntApr">0</span></span>
+                    <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold">Liberados: <span id="teoCntLib">0</span></span>
+                    <span class="px-3 py-1 rounded-full bg-red-100 text-red-800 font-bold">Rejeitados: <span id="teoCntRej">0</span></span>
+                </div>
+
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <select id="teoFiltroStatus" class="border rounded-lg px-3 py-2 text-sm">
+                        <option value="todos">Todos os status</option>
+                        <option value="pre-selecao" selected>Pré-seleção</option>
+                        <option value="aprovado">Aprovados</option>
+                        <option value="liberado">Liberados (com acesso)</option>
+                        <option value="rejeitado">Rejeitados</option>
+                    </select>
+                    <button type="button" id="btnTeoAtualizar" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">Atualizar lista</button>
+                </div>
+
+                <div id="listaTeologiaInscricoes" class="space-y-3 text-sm mb-8"></div>
+
+                <hr class="my-6 border-gray-200">
+
+                <h3 class="font-bold text-primary text-lg mb-2">Links / conteúdos do curso</h3>
+                <p class="text-xs text-gray-500 mb-3">Só aparecem na área do membro depois da <strong>liberação</strong>. Cadastre aulas, PDFs ou pastas (Drive, YouTube, etc.).</p>
+
+                <form id="formTeoConteudo" class="grid md:grid-cols-2 gap-3 mb-4 bg-slate-50 border rounded-xl p-4">
+                    <input type="hidden" id="teoContId" value="">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Título *</label>
+                        <input type="text" id="teoContTitulo" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Ex.: Módulo 1 — Introdução">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Link (URL) *</label>
+                        <input type="url" id="teoContUrl" required class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="https://...">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Modalidade</label>
+                        <select id="teoContMod" class="w-full border rounded-lg px-3 py-2 text-sm bg-white">
+                            <option value="ambas">Ambas (1 e 3 anos)</option>
+                            <option value="inicial">Só Formação Inicial (1 ano)</option>
+                            <option value="completa">Só Formação Completa (3 anos)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-600 mb-1">Ordem</label>
+                        <input type="number" id="teoContOrdem" min="1" class="w-full border rounded-lg px-3 py-2 text-sm" placeholder="1">
+                    </div>
+                    <div class="md:col-span-2 flex flex-wrap gap-2">
+                        <button type="submit" class="bg-secondary text-primary font-bold px-4 py-2 rounded-lg text-sm">
+                            <i class="fa fa-save"></i> Salvar conteúdo
+                        </button>
+                        <button type="button" id="btnTeoContLimpar" class="border px-4 py-2 rounded-lg text-sm">Limpar formulário</button>
+                    </div>
+                </form>
+                <div id="listaTeologiaConteudos" class="space-y-2 text-sm"></div>
+            </section>
         </div>
     </main>
 
@@ -2379,4 +2444,194 @@
 })();
 </script>
 </body>
+
+<script>
+/* Gestão Formação em Teologia */
+(function () {
+    function el(id) { return document.getElementById(id); }
+
+    function statusLabel(st) {
+        st = String(st || '').toLowerCase();
+        if (st === 'pre-selecao') return { t: 'Pré-seleção', c: 'bg-amber-100 text-amber-900' };
+        if (st === 'aprovado') return { t: 'Aprovado', c: 'bg-blue-100 text-blue-900' };
+        if (st === 'liberado') return { t: 'Liberado (acesso)', c: 'bg-emerald-100 text-emerald-900' };
+        if (st === 'rejeitado') return { t: 'Rejeitado', c: 'bg-red-100 text-red-800' };
+        return { t: st || '—', c: 'bg-gray-100 text-gray-700' };
+    }
+
+    function contadores() {
+        var lista = typeof lerTeologiaInscricoes === 'function' ? lerTeologiaInscricoes() : [];
+        var pre = 0, apr = 0, lib = 0, rej = 0;
+        lista.forEach(function (i) {
+            var s = String(i.status || '').toLowerCase();
+            if (s === 'pre-selecao') pre++;
+            else if (s === 'aprovado') apr++;
+            else if (s === 'liberado') lib++;
+            else if (s === 'rejeitado') rej++;
+        });
+        if (el('teoCntPre')) el('teoCntPre').textContent = pre;
+        if (el('teoCntApr')) el('teoCntApr').textContent = apr;
+        if (el('teoCntLib')) el('teoCntLib').textContent = lib;
+        if (el('teoCntRej')) el('teoCntRej').textContent = rej;
+    }
+
+    function renderInscricoes() {
+        var box = el('listaTeologiaInscricoes');
+        if (!box) return;
+        if (typeof lerTeologiaInscricoes !== 'function') {
+            box.innerHTML = '<p class="text-red-600 text-sm">Atualize o conta.js para gerenciar Teologia.</p>';
+            return;
+        }
+        var filtro = (el('teoFiltroStatus') && el('teoFiltroStatus').value) || 'pre-selecao';
+        var lista = lerTeologiaInscricoes();
+        if (filtro !== 'todos') {
+            lista = lista.filter(function (i) { return String(i.status || '').toLowerCase() === filtro; });
+        }
+        contadores();
+        if (!lista.length) {
+            box.innerHTML = '<p class="text-gray-400 text-sm py-4 text-center">Nenhuma inscrição neste filtro.</p>';
+            return;
+        }
+        var membros = (typeof lerMembros === 'function') ? lerMembros() : [];
+        box.innerHTML = lista.map(function (i) {
+            var sl = statusLabel(i.status);
+            var optsMembros = '<option value="">— vincular membro —</option>' + membros.slice(0, 400).map(function (m) {
+                var sel = (i.membroId && String(i.membroId) === String(m.id)) ? ' selected' : '';
+                return '<option value="' + m.id + '"' + sel + '>' + (m.nome || '') + '</option>';
+            }).join('');
+            var btns = '';
+            var st = String(i.status || '').toLowerCase();
+            if (st === 'pre-selecao') {
+                btns = '<button type="button" data-act="aprovado" data-id="' + i.id + '" class="teo-act bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold">Aprovar</button>' +
+                    '<button type="button" data-act="rejeitado" data-id="' + i.id + '" class="teo-act bg-red-600 text-white px-2 py-1 rounded text-xs font-bold">Rejeitar</button>';
+            } else if (st === 'aprovado') {
+                btns = '<button type="button" data-act="liberado" data-id="' + i.id + '" class="teo-act bg-emerald-600 text-white px-2 py-1 rounded text-xs font-bold">Liberar conteúdos</button>' +
+                    '<button type="button" data-act="rejeitado" data-id="' + i.id + '" class="teo-act border border-red-400 text-red-700 px-2 py-1 rounded text-xs font-bold">Rejeitar</button>';
+            } else if (st === 'liberado') {
+                btns = '<button type="button" data-act="aprovado" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold" title="Remove acesso aos links">Revogar acesso</button>';
+            } else if (st === 'rejeitado') {
+                btns = '<button type="button" data-act="pre-selecao" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold">Voltar à pré-seleção</button>';
+            }
+            return '<div class="border rounded-xl p-3 bg-white shadow-sm">' +
+                '<div class="flex flex-wrap justify-between gap-2 mb-2">' +
+                '<div><p class="font-bold text-primary">' + (i.nome || '—') + '</p>' +
+                '<p class="text-xs text-gray-500">' + (i.telefone || '') + (i.email ? ' · ' + i.email : '') + '</p></div>' +
+                '<span class="px-2 py-0.5 rounded-full text-xs font-bold ' + sl.c + '">' + sl.t + '</span></div>' +
+                '<p class="text-xs mb-2"><strong>Modalidade:</strong> ' + (i.modalidade || '—') +
+                ' · <strong>Membro IBN:</strong> ' + (i.membro || '—') + '</p>' +
+                (i.motivacao ? '<p class="text-xs text-gray-600 mb-2 italic">“' + String(i.motivacao).replace(/</g, '&lt;') + '”</p>' : '') +
+                '<div class="flex flex-wrap gap-2 items-center mb-2">' +
+                '<select class="teo-vinc border rounded px-2 py-1 text-xs" data-id="' + i.id + '">' + optsMembros + '</select>' +
+                btns +
+                '</div>' +
+                (i.aprovadoPor ? '<p class="text-[10px] text-gray-400">Ação: ' + (i.aprovadoPor || i.liberadoPor || '') + '</p>' : '') +
+                '</div>';
+        }).join('');
+
+        box.querySelectorAll('.teo-act').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-id');
+                var act = btn.getAttribute('data-act');
+                var msg = {
+                    aprovado: 'Aprovar esta inscrição na pré-seleção?',
+                    rejeitado: 'Rejeitar esta inscrição?',
+                    liberado: 'LIBERAR conteúdos do curso para esta pessoa?\\nSomente após isso os links aparecem na Área do Membro.',
+                    'pre-selecao': 'Voltar para pré-seleção?'
+                };
+                if (!confirm(msg[act] || 'Confirmar?')) return;
+                var r = atualizarStatusTeologia(id, act);
+                if (!r.sucesso) alert(r.mensagem || 'Erro');
+                renderInscricoes();
+            });
+        });
+        box.querySelectorAll('.teo-vinc').forEach(function (sel) {
+            sel.addEventListener('change', function () {
+                var id = sel.getAttribute('data-id');
+                var mid = sel.value || null;
+                if (typeof vincularMembroInscricaoTeologia === 'function') {
+                    vincularMembroInscricaoTeologia(id, mid);
+                }
+            });
+        });
+    }
+
+    function renderConteudos() {
+        var box = el('listaTeologiaConteudos');
+        if (!box) return;
+        var lista = typeof lerTeologiaConteudos === 'function' ? lerTeologiaConteudos() : [];
+        if (!lista.length) {
+            box.innerHTML = '<p class="text-gray-400 text-sm">Nenhum conteúdo cadastrado ainda.</p>';
+            return;
+        }
+        box.innerHTML = lista.map(function (c) {
+            var mod = c.modalidade === 'inicial' ? 'Inicial' : (c.modalidade === 'completa' ? 'Completa' : 'Ambas');
+            return '<div class="flex flex-wrap items-center justify-between gap-2 border rounded-lg px-3 py-2">' +
+                '<div class="min-w-0 flex-1">' +
+                '<p class="font-bold text-primary text-sm">' + (c.ordem || '') + '. ' + (c.titulo || '') + '</p>' +
+                '<a href="' + (c.url || '#') + '" target="_blank" rel="noopener" class="text-xs text-blue-600 break-all hover:underline">' + (c.url || '') + '</a>' +
+                '<p class="text-[10px] text-gray-500">Modalidade: ' + mod + (c.ativo === false ? ' · inativo' : '') + '</p></div>' +
+                '<div class="flex gap-1">' +
+                '<button type="button" class="teo-edit border px-2 py-1 rounded text-xs" data-id="' + c.id + '">Editar</button>' +
+                '<button type="button" class="teo-del text-red-600 border border-red-300 px-2 py-1 rounded text-xs" data-id="' + c.id + '">Excluir</button>' +
+                '</div></div>';
+        }).join('');
+        box.querySelectorAll('.teo-edit').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var id = btn.getAttribute('data-id');
+                var c = lerTeologiaConteudos().find(function (x) { return String(x.id) === String(id); });
+                if (!c) return;
+                el('teoContId').value = c.id;
+                el('teoContTitulo').value = c.titulo || '';
+                el('teoContUrl').value = c.url || '';
+                el('teoContMod').value = c.modalidade || 'ambas';
+                el('teoContOrdem').value = c.ordem || '';
+            });
+        });
+        box.querySelectorAll('.teo-del').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (!confirm('Excluir este conteúdo?')) return;
+                removerConteudoTeologia(btn.getAttribute('data-id'));
+                renderConteudos();
+            });
+        });
+    }
+
+    function limparFormCont() {
+        el('teoContId').value = '';
+        el('teoContTitulo').value = '';
+        el('teoContUrl').value = '';
+        el('teoContMod').value = 'ambas';
+        el('teoContOrdem').value = '';
+    }
+
+    function boot() {
+        if (!el('secTeologiaGestao')) return;
+        if (el('teoFiltroStatus')) el('teoFiltroStatus').addEventListener('change', renderInscricoes);
+        if (el('btnTeoAtualizar')) el('btnTeoAtualizar').addEventListener('click', renderInscricoes);
+        if (el('btnTeoContLimpar')) el('btnTeoContLimpar').addEventListener('click', limparFormCont);
+        var form = el('formTeoConteudo');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var r = salvarConteudoTeologia({
+                    id: el('teoContId').value || undefined,
+                    titulo: el('teoContTitulo').value,
+                    url: el('teoContUrl').value,
+                    modalidade: el('teoContMod').value,
+                    ordem: el('teoContOrdem').value
+                });
+                if (!r.sucesso) { alert(r.mensagem || 'Erro ao salvar'); return; }
+                limparFormCont();
+                renderConteudos();
+            });
+        }
+        renderInscricoes();
+        renderConteudos();
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 500); });
+    else setTimeout(boot, 500);
+})();
+</script>
+
 </html>
