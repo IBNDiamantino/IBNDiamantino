@@ -1114,6 +1114,9 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="firebase-config.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="eventos-supabase.js"></script>
     <script src="nuvem.js"></script>
     <script src="conta.js"></script>
     <script src="playlist-data.js"></script>
@@ -4235,19 +4238,57 @@
                 }
 
                 var dados = { nome: nome, telefone: tel, email: email, modalidade: modalidade, membro: membro, motivacao: motivacao };
+                var btnEnv = el('btnEnviarTeologia');
+                if (btnEnv) { btnEnv.disabled = true; btnEnv.innerHTML = '<i class="fa fa-spinner fa-spin mr-2"></i> Enviando...'; }
                 var salvo = salvarInscricao(dados);
                 if (!salvo) {
+                    if (btnEnv) { btnEnv.disabled = false; btnEnv.innerHTML = '<i class="fa fa-paper-plane mr-2"></i> Enviar inscrição'; }
                     fecharModalTeologia();
                     atualizarVisibilidadeTeologia();
                     return;
                 }
-
-                var link = el('linkWaTeologia');
-                if (link) {
-                    link.href = 'https://wa.me/' + WA_IGREJA + '?text=' + encodeURIComponent(montarTextoWa(dados));
+                var finalizarOk = function (avisoNuvem) {
+                    if (btnEnv) { btnEnv.disabled = false; btnEnv.innerHTML = '<i class="fa fa-paper-plane mr-2"></i> Enviar inscrição'; }
+                    var link = el('linkWaTeologia');
+                    if (link) {
+                        link.href = 'https://wa.me/' + WA_IGREJA + '?text=' + encodeURIComponent(montarTextoWa(dados));
+                    }
+                    var okBox = el('painelTeologiaOk');
+                    mostrarPainel('ok');
+                    if (avisoNuvem && okBox) {
+                        var p = okBox.querySelector('.aviso-nuvem-teo');
+                        if (!p) {
+                            p = document.createElement('p');
+                            p.className = 'aviso-nuvem-teo text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2 mt-2';
+                            var h = okBox.querySelector('h4');
+                            if (h && h.nextSibling) h.parentNode.insertBefore(p, h.nextSibling.nextSibling);
+                            else okBox.appendChild(p);
+                        }
+                        p.textContent = avisoNuvem;
+                    }
+                    form.reset();
+                };
+                // Sobe para o Firebase (gestão ver em qualquer aparelho)
+                if (typeof enviarInscricaoTeologiaNuvem === 'function') {
+                    enviarInscricaoTeologiaNuvem(salvo).then(function (r) {
+                        if (r && r.sucesso) {
+                            finalizarOk(null);
+                        } else {
+                            finalizarOk('Inscrição salva neste celular, mas NÃO chegou na nuvem ainda: ' + ((r && r.mensagem) || 'erro desconhecido') + ' — avise a secretaria ou tente de novo com internet.');
+                        }
+                    }).catch(function (err) {
+                        finalizarOk('Inscrição local OK, falha na nuvem: ' + (err && err.message ? err.message : String(err)));
+                    });
+                } else if (typeof IBNNuvem !== 'undefined' && IBNNuvem.salvarTeologiaInscricaoNuvem) {
+                    IBNNuvem.salvarTeologiaInscricaoNuvem(salvo).then(function (r) {
+                        if (r && r.sucesso) finalizarOk(null);
+                        else finalizarOk('Não subiu para a nuvem: ' + ((r && r.mensagem) || 'publique firestore.rules com teologia_inscricoes'));
+                    }).catch(function (err) {
+                        finalizarOk('Falha na nuvem: ' + (err && err.message ? err.message : String(err)));
+                    });
+                } else {
+                    finalizarOk('Arquivo nuvem.js desatualizado neste aparelho — a gestão pode não ver a inscrição. Atualize o site / limpe cache.');
                 }
-                mostrarPainel('ok');
-                form.reset();
             });
         }
 

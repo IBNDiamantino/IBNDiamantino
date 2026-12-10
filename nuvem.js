@@ -2160,7 +2160,7 @@ const IBNNuvem = (function () {
 
     // ---------- Formação em Teologia (Firestore) ----------
     async function salvarTeologiaInscricaoNuvem(item) {
-        if (!iniciar() || !db || !item) return { sucesso: false, mensagem: ultimoErro || 'Nuvem offline' };
+        if (!iniciar() || !db || !item) return { sucesso: false, mensagem: ultimoErro || 'Nuvem offline / Firebase não iniciou' };
         try {
             var id = String(item.id || ('TEO-' + Date.now()));
             var doc = Object.assign({}, item, { id: id, atualizadoEm: item.atualizadoEm || new Date().toISOString() });
@@ -2168,12 +2168,17 @@ const IBNNuvem = (function () {
             return { sucesso: true, id: id };
         } catch (e) {
             ultimoErro = (e && e.message) || String(e);
-            return { sucesso: false, mensagem: ultimoErro };
+            var code = (e && (e.code || e.name)) || '';
+            var msg = ultimoErro;
+            if (String(code).indexOf('permission') >= 0 || String(msg).toLowerCase().indexOf('permission') >= 0) {
+                msg = 'Firebase bloqueou (permission-denied). Publique firestore.rules com match /teologia_inscricoes/{id} allow read, write: if true;';
+            }
+            return { sucesso: false, mensagem: msg };
         }
     }
 
     async function puxarTeologiaInscricoesParaLocal() {
-        if (!iniciar() || !db) return { sucesso: false, lista: [], mensagem: ultimoErro || 'Nuvem offline' };
+        if (!iniciar() || !db) return { sucesso: false, lista: [], mensagem: ultimoErro || 'Nuvem offline / Firebase não iniciou' };
         try {
             var snap = await db.collection('teologia_inscricoes').get();
             var nuvemLista = [];
@@ -2205,7 +2210,11 @@ const IBNNuvem = (function () {
             return { sucesso: true, lista: mesclada, quantidade: mesclada.length };
         } catch (e) {
             ultimoErro = (e && e.message) || String(e);
-            return { sucesso: false, lista: [], mensagem: ultimoErro };
+            var msg = ultimoErro;
+            if (String(msg).toLowerCase().indexOf('permission') >= 0) {
+                msg = 'Firebase bloqueou leitura de teologia_inscricoes. Publique as rules no Console.';
+            }
+            return { sucesso: false, lista: [], mensagem: msg };
         }
     }
 

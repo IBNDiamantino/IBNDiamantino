@@ -309,3 +309,178 @@ const IBNEventosCloud = (function () {
         removerInscrito: removerInscrito
     };
 })();
+
+
+// ==============================================
+// Formação em Teologia — mesma ideia dos inscritos de eventos
+// Tabelas: teologia_inscricoes | teologia_conteudos
+// ==============================================
+const IBNTeologiaCloud = (function () {
+    function ativo() {
+        try {
+            if (typeof IBNEventosCloud !== 'undefined' && IBNEventosCloud.ativo) return !!IBNEventosCloud.ativo();
+        } catch (e) {}
+        return typeof EVENTOS_NO_SUPABASE !== 'undefined' && EVENTOS_NO_SUPABASE === true
+            && typeof SUPABASE_URL === 'string' && SUPABASE_URL.indexOf('http') === 0
+            && typeof SUPABASE_ANON_KEY === 'string' && SUPABASE_ANON_KEY.length > 10
+            && typeof supabase !== 'undefined';
+    }
+
+    function getClient() {
+        if (!ativo()) return null;
+        try {
+            if (typeof supabase === 'undefined') return null;
+            return supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function inscricaoParaLinha(item) {
+        if (!item || !item.id) return null;
+        return {
+            id: String(item.id),
+            nome: item.nome || '',
+            telefone: item.telefone || '',
+            email: item.email || '',
+            modalidade: item.modalidade || '',
+            membro: item.membro || '',
+            motivacao: item.motivacao || '',
+            status: item.status || 'pre-selecao',
+            membro_id: item.membroId || item.membro_id || null,
+            criado_em: item.criadoEm || item.criado_em || new Date().toISOString(),
+            atualizado_em: item.atualizadoEm || item.atualizado_em || new Date().toISOString(),
+            aprovado_em: item.aprovadoEm || item.aprovado_em || null,
+            liberado_em: item.liberadoEm || item.liberado_em || null,
+            rejeitado_em: item.rejeitadoEm || item.rejeitado_em || null,
+            payload: item
+        };
+    }
+
+    function linhaParaInscricao(row) {
+        if (!row) return null;
+        var p = row.payload && typeof row.payload === 'object' ? row.payload : {};
+        return Object.assign({}, p, {
+            id: row.id || p.id,
+            nome: row.nome || p.nome || '',
+            telefone: row.telefone || p.telefone || '',
+            email: row.email || p.email || '',
+            modalidade: row.modalidade || p.modalidade || '',
+            membro: row.membro || p.membro || '',
+            motivacao: row.motivacao || p.motivacao || '',
+            status: row.status || p.status || 'pre-selecao',
+            membroId: row.membro_id || p.membroId || null,
+            criadoEm: row.criado_em || p.criadoEm || '',
+            atualizadoEm: row.atualizado_em || p.atualizadoEm || '',
+            aprovadoEm: row.aprovado_em || p.aprovadoEm || null,
+            liberadoEm: row.liberado_em || p.liberadoEm || null,
+            rejeitadoEm: row.rejeitado_em || p.rejeitadoEm || null
+        });
+    }
+
+    function conteudoParaLinha(item) {
+        if (!item || !item.id) return null;
+        return {
+            id: String(item.id),
+            titulo: item.titulo || '',
+            url: item.url || '',
+            modalidade: item.modalidade || 'ambas',
+            ordem: Number(item.ordem) || 0,
+            atualizado_em: item.atualizadoEm || new Date().toISOString(),
+            payload: item
+        };
+    }
+
+    function linhaParaConteudo(row) {
+        if (!row) return null;
+        var p = row.payload && typeof row.payload === 'object' ? row.payload : {};
+        return Object.assign({}, p, {
+            id: row.id || p.id,
+            titulo: row.titulo || p.titulo || '',
+            url: row.url || p.url || '',
+            modalidade: row.modalidade || p.modalidade || 'ambas',
+            ordem: row.ordem != null ? Number(row.ordem) : (p.ordem || 0),
+            atualizadoEm: row.atualizado_em || p.atualizadoEm || ''
+        });
+    }
+
+    async function salvarInscricao(item) {
+        var sb = getClient();
+        if (!sb) return { sucesso: false, mensagem: 'Supabase não disponível' };
+        try {
+            var linha = inscricaoParaLinha(item);
+            if (!linha) return { sucesso: false, mensagem: 'Inscrição inválida' };
+            var { error } = await sb.from('teologia_inscricoes').upsert(linha, { onConflict: 'id' });
+            if (error) {
+                console.error('IBNTeologiaCloud.salvarInscricao:', error);
+                return { sucesso: false, mensagem: error.message || String(error) };
+            }
+            return { sucesso: true, id: linha.id };
+        } catch (e) {
+            return { sucesso: false, mensagem: (e && e.message) || String(e) };
+        }
+    }
+
+    async function puxarInscricoes() {
+        var sb = getClient();
+        if (!sb) return { sucesso: false, lista: [], mensagem: 'Supabase não disponível' };
+        try {
+            var { data, error } = await sb.from('teologia_inscricoes').select('*').order('criado_em', { ascending: false });
+            if (error) {
+                return { sucesso: false, lista: [], mensagem: error.message || String(error) };
+            }
+            var lista = (data || []).map(linhaParaInscricao).filter(Boolean);
+            return { sucesso: true, lista: lista, quantidade: lista.length };
+        } catch (e) {
+            return { sucesso: false, lista: [], mensagem: (e && e.message) || String(e) };
+        }
+    }
+
+    async function salvarConteudo(item) {
+        var sb = getClient();
+        if (!sb) return { sucesso: false, mensagem: 'Supabase não disponível' };
+        try {
+            var linha = conteudoParaLinha(item);
+            if (!linha) return { sucesso: false, mensagem: 'Conteúdo inválido' };
+            var { error } = await sb.from('teologia_conteudos').upsert(linha, { onConflict: 'id' });
+            if (error) return { sucesso: false, mensagem: error.message || String(error) };
+            return { sucesso: true, id: linha.id };
+        } catch (e) {
+            return { sucesso: false, mensagem: (e && e.message) || String(e) };
+        }
+    }
+
+    async function puxarConteudos() {
+        var sb = getClient();
+        if (!sb) return { sucesso: false, lista: [], mensagem: 'Supabase não disponível' };
+        try {
+            var { data, error } = await sb.from('teologia_conteudos').select('*').order('ordem', { ascending: true });
+            if (error) return { sucesso: false, lista: [], mensagem: error.message || String(error) };
+            var lista = (data || []).map(linhaParaConteudo).filter(Boolean);
+            return { sucesso: true, lista: lista, quantidade: lista.length };
+        } catch (e) {
+            return { sucesso: false, lista: [], mensagem: (e && e.message) || String(e) };
+        }
+    }
+
+    async function removerConteudo(id) {
+        var sb = getClient();
+        if (!sb || !id) return { sucesso: false };
+        try {
+            var { error } = await sb.from('teologia_conteudos').delete().eq('id', String(id));
+            if (error) return { sucesso: false, mensagem: error.message };
+            return { sucesso: true };
+        } catch (e) {
+            return { sucesso: false, mensagem: (e && e.message) || String(e) };
+        }
+    }
+
+    return {
+        ativo: ativo,
+        salvarInscricao: salvarInscricao,
+        puxarInscricoes: puxarInscricoes,
+        salvarConteudo: salvarConteudo,
+        puxarConteudos: puxarConteudos,
+        removerConteudo: removerConteudo
+    };
+})();
