@@ -374,6 +374,7 @@
                         <label class="block text-xs font-bold text-gray-600 mb-1">Por que deseja fazer esta formação?</label>
                         <textarea name="motivacao" id="teoMotivacao" rows="3" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" placeholder="Conte um pouco do seu chamado ou objetivo (opcional)"></textarea>
                     </div>
+                    <div id="teoPerguntasExtras" class="space-y-3"></div>
                     <button type="submit" id="btnEnviarTeologia" class="w-full bg-secondary text-primary font-bold py-3.5 rounded-xl shadow hover:bg-yellow-400 transition">
                         <i class="fa fa-paper-plane mr-2"></i> Enviar inscrição
                     </button>
@@ -382,12 +383,34 @@
             </div>
 
             <!-- Painel: sucesso -->
+                        <!-- Painel: já inscrito / status -->
+            <div id="painelTeologiaStatus" class="hidden p-6 text-center space-y-3">
+                <div class="w-14 h-14 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-2xl">
+                    <i class="fa fa-hourglass-half"></i>
+                </div>
+                <h4 class="font-bold text-primary text-lg">Inscrição já registrada</h4>
+                <div class="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Número da inscrição</p>
+                    <p id="teoNumeroInscricaoStatus" class="text-xl font-mono font-bold text-primary tracking-wide">—</p>
+                </div>
+                <p id="teoStatusTexto" class="text-sm text-gray-600">Sua solicitação está aguardando resposta da gestão.</p>
+                <p class="text-xs text-gray-500">Acompanhe também na <strong>Área do Membro</strong>. Não envie outra inscrição enquanto esta estiver em andamento.</p>
+                <button type="button" id="btnFecharTeologiaStatus" class="w-full border border-primary text-primary font-bold py-2.5 rounded-xl hover:bg-primary hover:text-white transition">
+                    Fechar
+                </button>
+            </div>
+
             <div id="painelTeologiaOk" class="hidden p-6 text-center space-y-3">
                 <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 text-2xl">
                     <i class="fa fa-check"></i>
                 </div>
                 <h4 class="font-bold text-primary text-lg">Inscrição enviada!</h4>
-                <p class="text-sm text-gray-600">Sua pré-seleção foi registrada. A equipe da IBN analisará e entrará em contato. Se aprovado(a), você continua a formação.</p>
+                <div class="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
+                    <p class="text-xs text-gray-500 uppercase tracking-wide">Número da inscrição</p>
+                    <p id="teoNumeroInscricaoOk" class="text-xl font-mono font-bold text-primary tracking-wide">—</p>
+                    <p class="text-xs text-gray-500 mt-1">Guarde este número para acompanhar o pedido.</p>
+                </div>
+                <p class="text-sm text-gray-600">Sua pré-seleção foi registrada e está <strong>aguardando análise</strong> da equipe da IBN. Você pode ver o status na Área do Membro. Não é necessário se inscrever de novo.</p>
                 <a id="linkWaTeologia" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 w-full bg-green-600 text-white font-bold py-3 rounded-xl hover:bg-green-700">
                     <i class="fa fa-whatsapp"></i> Avisar a igreja no WhatsApp
                 </a>
@@ -4100,9 +4123,68 @@
         var info = el('painelTeologiaInfo');
         var form = el('painelTeologiaForm');
         var ok = el('painelTeologiaOk');
+        var st = el('painelTeologiaStatus');
         if (info) info.classList.toggle('hidden', qual !== 'info');
         if (form) form.classList.toggle('hidden', qual !== 'form');
         if (ok) ok.classList.toggle('hidden', qual !== 'ok');
+        if (st) st.classList.toggle('hidden', qual !== 'status');
+    }
+
+    function textoStatusInscricao(st) {
+        st = String(st || '').toLowerCase();
+        if (st === 'pre-selecao') return 'Sua inscrição está em pré-seleção, aguardando análise da gestão.';
+        if (st === 'aprovado') return 'Pré-seleção aprovada. Aguarde a liberação dos conteúdos.';
+        if (st === 'liberado') return 'Acesso liberado! Veja os materiais na Área do Membro.';
+        if (st === 'rejeitado') return 'Inscrição não aprovada neste momento. Você pode solicitar novamente.';
+        if (st === 'excluido') return 'Inscrição excluída pela gestão. Você pode solicitar novamente.';
+        return 'Status: ' + (st || '—');
+    }
+
+    function mostrarStatusExistente(insc) {
+        if (!insc) return;
+        var num = insc.numeroInscricao || insc.id || '—';
+        if (el('teoNumeroInscricaoStatus')) el('teoNumeroInscricaoStatus').textContent = num;
+        if (el('teoStatusTexto')) el('teoStatusTexto').textContent = textoStatusInscricao(insc.status);
+        mostrarPainel('status');
+    }
+
+    function carregarPerguntasExtras() {
+        var box = el('teoPerguntasExtras');
+        if (!box) return;
+        box.innerHTML = '';
+        if (typeof lerFormularioTeologia !== 'function') return;
+        var f = lerFormularioTeologia();
+        var perguntas = (f && f.perguntas) || [];
+        perguntas.forEach(function (p, idx) {
+            var texto = typeof p === 'string' ? p : (p.texto || '');
+            var obr = typeof p === 'object' && p.obrigatoria;
+            if (!texto) return;
+            var id = 'teoPergExtra_' + idx;
+            var wrap = document.createElement('div');
+            wrap.innerHTML = '<label class="block text-xs font-bold text-gray-600 mb-1">' +
+                (obr ? '* ' : '') + texto.replace(/</g, '&lt;') + '</label>' +
+                '<input type="text" id="' + id + '" data-perg="' + texto.replace(/"/g, '&quot;') + '" data-obr="' + (obr ? '1' : '0') + '" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" ' +
+                (obr ? 'required' : '') + ' />';
+            box.appendChild(wrap);
+        });
+    }
+
+    function coletarRespostasExtras() {
+        var box = el('teoPerguntasExtras');
+        if (!box) return null;
+        var inputs = box.querySelectorAll('input[data-perg]');
+        if (!inputs.length) return null;
+        var out = {};
+        for (var i = 0; i < inputs.length; i++) {
+            var inp = inputs[i];
+            var perg = inp.getAttribute('data-perg') || ('Pergunta ' + (i + 1));
+            var val = (inp.value || '').trim();
+            if (inp.getAttribute('data-obr') === '1' && !val) {
+                return { erro: 'Responda: ' + perg };
+            }
+            out[perg] = val;
+        }
+        return out;
     }
 
     function preencherSeLogado() {
@@ -4120,18 +4202,19 @@
         } catch (err) {}
     }
 
-    function salvarInscricao(dados) {
-        if (!ehMembroParaTeologia()) return null;
+        function salvarInscricao(dados) {
+        if (!ehMembroParaTeologia()) return { erro: true, mensagem: 'Sem permissão para se inscrever.' };
         try {
             var u = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
             if (u && u.id) dados.membroId = u.id;
         } catch (e) {}
         if (typeof registrarInscricaoTeologia === 'function') {
             var item = registrarInscricaoTeologia(dados);
-            if (!item) return null;
+            if (!item) return { erro: true, mensagem: 'Não foi possível registrar.' };
+            if (item.erro) return item;
             try {
                 if (window.IBNNuvem && typeof IBNNuvem.registrarAtividade === 'function') {
-                    IBNNuvem.registrarAtividade('teologia', 'Pré-seleção: ' + dados.nome + ' — ' + dados.modalidade, (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null));
+                    IBNNuvem.registrarAtividade('teologia', 'Pré-seleção: ' + dados.nome + ' — ' + dados.modalidade + ' · Nº ' + (item.numeroInscricao || item.id), (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null));
                 }
             } catch (e) {}
             return item;
@@ -4140,6 +4223,7 @@
         try { lista = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { lista = []; }
         if (!Array.isArray(lista)) lista = [];
         dados.id = 'TEO-' + Date.now();
+        dados.numeroInscricao = dados.numeroInscricao || ('TEO-' + Date.now());
         dados.criadoEm = new Date().toISOString();
         dados.status = 'pre-selecao';
         lista.unshift(dados);
@@ -4155,6 +4239,7 @@
             (d.email ? '*E-mail:* ' + d.email + '\n' : '') +
             '*Modalidade:* ' + d.modalidade + '\n' +
             '*Membro IBN:* ' + d.membro + '\n' +
+            (d.numeroInscricao ? '*Nº inscrição:* ' + d.numeroInscricao + '\n' : '') +
             (d.motivacao ? '*Motivação:* ' + d.motivacao + '\n' : '') +
             '\n_Inscrição enviada pelo site ibndiamantino.com.br_'
         );
@@ -4203,8 +4288,20 @@
                     atualizarVisibilidadeTeologia();
                     return;
                 }
+                // Se já tem inscrição ativa, mostra status (não permite nova)
+                var ativa = null;
+                try {
+                    if (typeof inscricaoAtivaTeologiaDoUsuario === 'function') {
+                        ativa = inscricaoAtivaTeologiaDoUsuario();
+                    }
+                } catch (e) {}
+                if (ativa) {
+                    mostrarStatusExistente(ativa);
+                    return;
+                }
                 mostrarPainel('form');
                 preencherSeLogado();
+                carregarPerguntasExtras();
                 try {
                     var mem = el('teoMembro');
                     if (mem) mem.value = 'Sim';
@@ -4213,6 +4310,8 @@
                 if (f) f.scrollTop = 0;
             });
         }
+        var btnFecharSt = el('btnFecharTeologiaStatus');
+        if (btnFecharSt) btnFecharSt.addEventListener('click', fecharModalTeologia);
         var btnVoltar = el('btnVoltarTeologiaInfo');
         if (btnVoltar) btnVoltar.addEventListener('click', function () { mostrarPainel('info'); });
 

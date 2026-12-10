@@ -817,7 +817,8 @@
         if (st === 'pre-selecao') return { t: 'Sua inscrição está em pré-seleção. Aguarde a análise da gestão.', c: 'text-amber-800 bg-amber-50 border-amber-200' };
         if (st === 'aprovado') return { t: 'Pré-seleção aprovada. Aguarde a liberação dos conteúdos pela gestão.', c: 'text-blue-900 bg-blue-50 border-blue-200' };
         if (st === 'liberado') return { t: 'Acesso liberado pela gestão. Os materiais do curso estão abaixo.', c: 'text-emerald-900 bg-emerald-50 border-emerald-200' };
-        if (st === 'rejeitado') return { t: 'Inscrição não aprovada neste momento. Em caso de dúvida, fale com a secretaria.', c: 'text-red-800 bg-red-50 border-red-200' };
+        if (st === 'rejeitado') return { t: 'Inscrição não aprovada neste momento. Em caso de dúvida, fale com a secretaria. Você pode solicitar novamente.', c: 'text-red-800 bg-red-50 border-red-200' };
+        if (st === 'excluido') return { t: 'Inscrição excluída pela gestão. Você pode solicitar novamente quando quiser.', c: 'text-gray-800 bg-gray-100 border-gray-300' };
         return null;
     }
 
@@ -845,7 +846,7 @@
         if (linkIns) linkIns.classList.add('hidden');
 
         // pega o status mais relevante (liberado > aprovado > pre > rejeitado)
-        var ordem = { liberado: 4, aprovado: 3, 'pre-selecao': 2, rejeitado: 1 };
+        var ordem = { liberado: 5, aprovado: 4, 'pre-selecao': 3, rejeitado: 2, excluido: 1 };
         inscs.sort(function (a, b) {
             return (ordem[String(b.status).toLowerCase()] || 0) - (ordem[String(a.status).toLowerCase()] || 0);
         });
@@ -855,9 +856,17 @@
             info = statusTexto('liberado');
         }
         if (info) {
+            var num = top && (top.numeroInscricao || top.id) ? (top.numeroInscricao || top.id) : '';
             stBox.innerHTML = '<div class="rounded-lg border px-3 py-2 text-sm ' + info.c + '">' + info.t +
+                (num ? '<br><span class="text-xs font-mono opacity-90">Nº inscrição: <strong>' + num + '</strong></span>' : '') +
                 (top && top.modalidade ? '<br><span class="text-xs opacity-80">Modalidade: ' + top.modalidade + '</span>' : '') +
                 '</div>';
+            var stLow = top ? String(top.status || '').toLowerCase() : '';
+            // permite nova inscrição se rejeitado ou excluído
+            if (linkIns && (stLow === 'rejeitado' || stLow === 'excluido')) {
+                linkIns.classList.remove('hidden');
+                linkIns.textContent = 'Solicitar novamente';
+            }
         } else {
             stBox.innerHTML = '<p class="text-gray-500">Sem status de inscrição.</p>';
         }

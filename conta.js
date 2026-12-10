@@ -6124,20 +6124,125 @@ function podeInscreverTeologia(u) {
     return true;
 }
 
-/** Status: pre-selecao | aprovado | rejeitado | liberado */
+/** Status: pre-selecao | aprovado | rejeitado | liberado | excluido */
+const CHAVE_TEOLOGIA_FORMULARIO = 'ibn_teologia_formulario';
+const CHAVE_TEOLOGIA_SEQ = 'ibn_teologia_seq';
+
+function lerFormularioTeologia() {
+    try {
+        var f = JSON.parse(localStorage.getItem(CHAVE_TEOLOGIA_FORMULARIO) || 'null');
+        if (f && Array.isArray(f.perguntas)) return f;
+    } catch (e) {}
+    return { perguntas: [], atualizadoEm: null };
+}
+
+function salvarFormularioTeologia(form) {
+    try {
+        form = form || { perguntas: [] };
+        form.atualizadoEm = new Date().toISOString();
+        localStorage.setItem(CHAVE_TEOLOGIA_FORMULARIO, JSON.stringify(form));
+    } catch (e) {}
+    return form;
+}
+
+/** Gera protocolo legível: TEO-AAAAMMDD-001 */
+function gerarNumeroInscricaoTeologia() {
+    var agora = new Date();
+    var y = agora.getFullYear();
+    var m = String(agora.getMonth() + 1).padStart(2, '0');
+    var d = String(agora.getDate()).padStart(2, '0');
+    var prefixo = 'TEO-' + y + m + d + '-';
+    var seq = 1;
+    try {
+        var raw = localStorage.getItem(CHAVE_TEOLOGIA_SEQ) || '{}';
+        var map = JSON.parse(raw);
+        var chave = y + m + d;
+        seq = (Number(map[chave]) || 0) + 1;
+        map[chave] = seq;
+        // mantém só últimos 30 dias de chaves
+        var keys = Object.keys(map).sort();
+        while (keys.length > 40) { delete map[keys.shift()]; keys = Object.keys(map).sort(); }
+        localStorage.setItem(CHAVE_TEOLOGIA_SEQ, JSON.stringify(map));
+    } catch (e) {
+        seq = Math.floor(Math.random() * 900) + 100;
+    }
+    return prefixo + String(seq).padStart(3, '0');
+}
+
+/** Status ativos que bloqueiam nova inscrição */
+function statusInscricaoAtivoTeologia(st) {
+    st = String(st || '').toLowerCase();
+    return st === 'pre-selecao' || st === 'aprovado' || st === 'liberado';
+}
+
+/** Busca inscrição ativa (pendente/aprovada/liberada) da mesma pessoa */
+function inscricaoAtivaTeologiaDoUsuario(u, dados) {
+    u = u || (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null);
+    var lista = lerTeologiaInscricoes();
+    var tel = '';
+    var email = '';
+    var mid = null;
+    if (u) {
+        mid = u.id || null;
+        tel = String(u.telefone || u.whatsapp || '').replace(/\D/g, '');
+        email = String(u.email || '').toLowerCase().trim();
+    }
+    if (dados) {
+        if (!tel) tel = String(dados.telefone || '').replace(/\D/g, '');
+        if (!email) email = String(dados.email || '').toLowerCase().trim();
+        if (!mid && dados.membroId) mid = dados.membroId;
+    }
+    return lista.find(function (i) {
+        if (!statusInscricaoAtivoTeologia(i.status)) return false;
+        if (mid && i.membroId && String(i.membroId) === String(mid)) return true;
+        var itel = String(i.telefone || '').replace(/\D/g, '');
+        if (tel && itel && (itel === tel || itel.slice(-9) === tel.slice(-9))) return true;
+        if (email && String(i.email || '').toLowerCase() === email) return true;
+        return false;
+    }) || null;
+}
+
+function buscarInscricaoTeologiaPorNumero(numero) {
+    if (!numero) return null;
+    var n = String(numero).trim().toUpperCase();
+    return lerTeologiaInscricoes().find(function (i) {
+        return String(i.numeroInscricao || '').toUpperCase() === n || String(i.id || '').toUpperCase() === n;
+    }) || null;
+}
+
+/**
+ * Registra inscrição. Se já existir ativa, retorna { erro: true, mensagem, inscricao }.
+ * Protocolo gerado automaticamente (numeroInscricao).
+ */
 function registrarInscricaoTeologia(dados) {
     if (!podeInscreverTeologia()) {
-        return null;
+        return { erro: true, mensagem: 'Somente membros cadastrados podem se inscrever.' };
+    }
+    var u = typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null;
+    if (u && u.id && !(dados && dados.membroId)) {
+        dados = dados || {};
+        dados.membroId = u.id;
+    }
+    var ativa = inscricaoAtivaTeologiaDoUsuario(u, dados);
+    if (ativa) {
+        return {
+            erro: true,
+            mensagem: 'Você já possui uma inscrição em andamento (nº ' + (ativa.numeroInscricao || ativa.id) + '). Aguarde a resposta da gestão.',
+            inscricao: ativa
+        };
     }
     var lista = lerTeologiaInscricoes();
+    var numero = gerarNumeroInscricaoTeologia();
     var item = {
-        id: dados.id || ('TEO-' + Date.now()),
+        id: dados.id || ('TEO-' + Date.now() + '-' + Math.floor(Math.random() * 999)),
+        numeroInscricao: numero,
         nome: (dados.nome || '').trim(),
         telefone: (dados.telefone || '').trim(),
         email: (dados.email || '').trim(),
         modalidade: dados.modalidade || '',
         membro: dados.membro || '',
         motivacao: (dados.motivacao || '').trim(),
+        respostasFormulario: dados.respostasFormulario || null,
         status: 'pre-selecao',
         membroId: dados.membroId || null,
         criadoEm: dados.criadoEm || new Date().toISOString(),
@@ -6146,6 +6251,8 @@ function registrarInscricaoTeologia(dados) {
         aprovadoEm: null,
         liberadoPor: null,
         liberadoEm: null,
+        excluidoPor: null,
+        excluidoEm: null,
         observacaoGestao: ''
     };
     lista.unshift(item);
@@ -6202,7 +6309,7 @@ function atualizarStatusTeologia(id, novoStatus, extra) {
     var idx = lista.findIndex(function (x) { return String(x.id) === String(id); });
     if (idx < 0) return { sucesso: false, mensagem: 'Inscrição não encontrada.' };
     var st = String(novoStatus || '').toLowerCase();
-    if (['pre-selecao', 'aprovado', 'rejeitado', 'liberado'].indexOf(st) < 0) {
+    if (['pre-selecao', 'aprovado', 'rejeitado', 'liberado', 'excluido'].indexOf(st) < 0) {
         return { sucesso: false, mensagem: 'Status inválido.' };
     }
     lista[idx].status = st;
@@ -6211,6 +6318,21 @@ function atualizarStatusTeologia(id, novoStatus, extra) {
     if (st === 'aprovado' || st === 'rejeitado') {
         lista[idx].aprovadoPor = (u && (u.nome || u.usuario)) || 'gestão';
         lista[idx].aprovadoEm = new Date().toISOString();
+    }
+    if (st === 'excluido') {
+        lista[idx].excluidoPor = (u && (u.nome || u.usuario)) || 'gestão';
+        lista[idx].excluidoEm = new Date().toISOString();
+        // remove flag de acesso
+        try {
+            if (lista[idx].membroId && typeof lerMembros === 'function' && typeof salvarMembros === 'function') {
+                var membrosEx = lerMembros();
+                var miEx = membrosEx.findIndex(function (m) { return String(m.id) === String(lista[idx].membroId); });
+                if (miEx >= 0) {
+                    membrosEx[miEx].teologiaLiberado = false;
+                    salvarMembros(membrosEx);
+                }
+            }
+        } catch (eEx) {}
     }
     if (st === 'liberado') {
         lista[idx].liberadoPor = (u && (u.nome || u.usuario)) || 'gestão';
@@ -6229,7 +6351,7 @@ function atualizarStatusTeologia(id, novoStatus, extra) {
             }
         } catch (e) {}
     }
-    if (st === 'rejeitado' || st === 'pre-selecao') {
+    if (st === 'rejeitado' || st === 'pre-selecao' || st === 'excluido') {
         try {
             if (lista[idx].membroId && typeof lerMembros === 'function' && typeof salvarMembros === 'function') {
                 var membros2 = lerMembros();

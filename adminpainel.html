@@ -360,6 +360,7 @@
                     <span class="px-3 py-1 rounded-full bg-blue-100 text-blue-900 font-bold">Aprovados: <span id="teoCntApr">0</span></span>
                     <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 font-bold">Liberados: <span id="teoCntLib">0</span></span>
                     <span class="px-3 py-1 rounded-full bg-red-100 text-red-800 font-bold">Rejeitados: <span id="teoCntRej">0</span></span>
+                    <span class="px-3 py-1 rounded-full bg-gray-200 text-gray-800 font-bold">Excluídos: <span id="teoCntExc">0</span></span>
                 </div>
 
                 <div class="flex flex-wrap gap-2 mb-3">
@@ -369,12 +370,32 @@
                         <option value="aprovado">Aprovados</option>
                         <option value="liberado">Liberados (com acesso)</option>
                         <option value="rejeitado">Rejeitados</option>
+                        <option value="excluido">Excluídos</option>
                     </select>
                     <button type="button" id="btnTeoAtualizar" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">Atualizar lista</button>
                     <p id="teoSyncMsg" class="text-xs text-gray-500 w-full mt-1"></p>
                 </div>
 
                 <div id="listaTeologiaInscricoes" class="space-y-3 text-sm mb-8"></div>
+
+                <hr class="my-6 border-gray-200">
+
+                <h3 class="font-bold text-primary text-lg mb-2">Formulário de perguntas da inscrição</h3>
+                <p class="text-xs text-gray-500 mb-3">
+                    Opcional. Crie perguntas extras ou cole um bloco (uma pergunta por linha).
+                    As respostas ficam salvas em cada solicitação. Campos padrão (nome, telefone, modalidade, motivação) já existem.
+                </p>
+                <div class="bg-gray-50 border rounded-xl p-4 mb-6 space-y-3">
+                    <label class="block text-xs font-bold text-gray-600">Perguntas (uma por linha). Prefixo <code>*</code> = obrigatória.</label>
+                    <textarea id="teoFormPerguntas" rows="5" class="w-full border rounded-lg px-3 py-2 text-sm font-mono" placeholder="*Você já fez algum curso bíblico?&#10;Qual ministério pretende servir?&#10;*Disponibilidade de horário (manhã/tarde/noite)"></textarea>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="btnTeoFormSalvar" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold">
+                            <i class="fa fa-save"></i> Salvar formulário
+                        </button>
+                        <button type="button" id="btnTeoFormLimpar" class="border px-4 py-2 rounded-lg text-sm">Limpar perguntas</button>
+                        <span id="teoFormMsg" class="text-xs text-gray-500 self-center"></span>
+                    </div>
+                </div>
 
                 <hr class="my-6 border-gray-200">
 
@@ -2460,23 +2481,26 @@
         if (st === 'aprovado') return { t: 'Aprovado', c: 'bg-blue-100 text-blue-900' };
         if (st === 'liberado') return { t: 'Liberado (acesso)', c: 'bg-emerald-100 text-emerald-900' };
         if (st === 'rejeitado') return { t: 'Rejeitado', c: 'bg-red-100 text-red-800' };
+        if (st === 'excluido') return { t: 'Excluído', c: 'bg-gray-200 text-gray-800' };
         return { t: st || '—', c: 'bg-gray-100 text-gray-700' };
     }
 
     function contadores() {
         var lista = typeof lerTeologiaInscricoes === 'function' ? lerTeologiaInscricoes() : [];
-        var pre = 0, apr = 0, lib = 0, rej = 0;
+        var pre = 0, apr = 0, lib = 0, rej = 0, exc = 0;
         lista.forEach(function (i) {
             var s = String(i.status || '').toLowerCase();
             if (s === 'pre-selecao') pre++;
             else if (s === 'aprovado') apr++;
             else if (s === 'liberado') lib++;
             else if (s === 'rejeitado') rej++;
+            else if (s === 'excluido') exc++;
         });
         if (el('teoCntPre')) el('teoCntPre').textContent = pre;
         if (el('teoCntApr')) el('teoCntApr').textContent = apr;
         if (el('teoCntLib')) el('teoCntLib').textContent = lib;
         if (el('teoCntRej')) el('teoCntRej').textContent = rej;
+        if (el('teoCntExc')) el('teoCntExc').textContent = exc;
     }
 
     function renderInscricoes() {
@@ -2507,23 +2531,41 @@
             var st = String(i.status || '').toLowerCase();
             if (st === 'pre-selecao') {
                 btns = '<button type="button" data-act="aprovado" data-id="' + i.id + '" class="teo-act bg-blue-600 text-white px-2 py-1 rounded text-xs font-bold">Aprovar</button>' +
-                    '<button type="button" data-act="rejeitado" data-id="' + i.id + '" class="teo-act bg-red-600 text-white px-2 py-1 rounded text-xs font-bold">Rejeitar</button>';
+                    '<button type="button" data-act="rejeitado" data-id="' + i.id + '" class="teo-act bg-red-600 text-white px-2 py-1 rounded text-xs font-bold">Rejeitar</button>' +
+                    '<button type="button" data-act="excluido" data-id="' + i.id + '" class="teo-act border border-gray-400 text-gray-700 px-2 py-1 rounded text-xs font-bold">Excluir</button>';
             } else if (st === 'aprovado') {
                 btns = '<button type="button" data-act="liberado" data-id="' + i.id + '" class="teo-act bg-emerald-600 text-white px-2 py-1 rounded text-xs font-bold">Liberar conteúdos</button>' +
-                    '<button type="button" data-act="rejeitado" data-id="' + i.id + '" class="teo-act border border-red-400 text-red-700 px-2 py-1 rounded text-xs font-bold">Rejeitar</button>';
+                    '<button type="button" data-act="rejeitado" data-id="' + i.id + '" class="teo-act border border-red-400 text-red-700 px-2 py-1 rounded text-xs font-bold">Rejeitar</button>' +
+                    '<button type="button" data-act="excluido" data-id="' + i.id + '" class="teo-act border border-gray-400 text-gray-700 px-2 py-1 rounded text-xs font-bold">Excluir</button>';
             } else if (st === 'liberado') {
-                btns = '<button type="button" data-act="aprovado" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold" title="Remove acesso aos links">Revogar acesso</button>';
+                btns = '<button type="button" data-act="aprovado" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold" title="Remove acesso aos links">Revogar acesso</button>' +
+                    '<button type="button" data-act="excluido" data-id="' + i.id + '" class="teo-act border border-gray-400 text-gray-700 px-2 py-1 rounded text-xs font-bold">Excluir</button>';
             } else if (st === 'rejeitado') {
-                btns = '<button type="button" data-act="pre-selecao" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold">Voltar à pré-seleção</button>';
+                btns = '<button type="button" data-act="pre-selecao" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold">Voltar à pré-seleção</button>' +
+                    '<button type="button" data-act="excluido" data-id="' + i.id + '" class="teo-act border border-gray-400 text-gray-700 px-2 py-1 rounded text-xs font-bold">Excluir</button>';
+            } else if (st === 'excluido') {
+                btns = '<button type="button" data-act="pre-selecao" data-id="' + i.id + '" class="teo-act border px-2 py-1 rounded text-xs font-bold">Reabrir (pré-seleção)</button>';
+            }
+            var respHtml = '';
+            if (i.respostasFormulario && typeof i.respostasFormulario === 'object') {
+                var keys = Object.keys(i.respostasFormulario);
+                if (keys.length) {
+                    respHtml = '<div class="text-xs bg-gray-50 border rounded-lg p-2 mb-2 space-y-1">' +
+                        keys.map(function (k) {
+                            return '<p><strong>' + String(k).replace(/</g, '&lt;') + ':</strong> ' + String(i.respostasFormulario[k] || '—').replace(/</g, '&lt;') + '</p>';
+                        }).join('') + '</div>';
+                }
             }
             return '<div class="border rounded-xl p-3 bg-white shadow-sm">' +
                 '<div class="flex flex-wrap justify-between gap-2 mb-2">' +
                 '<div><p class="font-bold text-primary">' + (i.nome || '—') + '</p>' +
-                '<p class="text-xs text-gray-500">' + (i.telefone || '') + (i.email ? ' · ' + i.email : '') + '</p></div>' +
+                '<p class="text-xs text-gray-500">' + (i.telefone || '') + (i.email ? ' · ' + i.email : '') + '</p>' +
+                '<p class="text-xs font-mono text-primary/80 mt-0.5">Nº inscrição: <strong>' + (i.numeroInscricao || i.id || '—') + '</strong></p></div>' +
                 '<span class="px-2 py-0.5 rounded-full text-xs font-bold ' + sl.c + '">' + sl.t + '</span></div>' +
                 '<p class="text-xs mb-2"><strong>Modalidade:</strong> ' + (i.modalidade || '—') +
                 ' · <strong>Membro IBN:</strong> ' + (i.membro || '—') + '</p>' +
                 (i.motivacao ? '<p class="text-xs text-gray-600 mb-2 italic">“' + String(i.motivacao).replace(/</g, '&lt;') + '”</p>' : '') +
+                respHtml +
                 '<div class="flex flex-wrap gap-2 items-center mb-2">' +
                 '<select class="teo-vinc border rounded px-2 py-1 text-xs" data-id="' + i.id + '">' + optsMembros + '</select>' +
                 btns +
@@ -2539,8 +2581,9 @@
                 var msg = {
                     aprovado: 'Aprovar esta inscrição na pré-seleção?',
                     rejeitado: 'Rejeitar esta inscrição?',
-                    liberado: 'LIBERAR conteúdos do curso para esta pessoa?\\nSomente após isso os links aparecem na Área do Membro.',
-                    'pre-selecao': 'Voltar para pré-seleção?'
+                    liberado: 'LIBERAR conteúdos do curso para esta pessoa?\nSomente após isso os links aparecem na Área do Membro.',
+                    'pre-selecao': 'Voltar para pré-seleção?',
+                    excluido: 'EXCLUIR esta inscrição?\nA pessoa poderá solicitar novamente depois.'
                 };
                 if (!confirm(msg[act] || 'Confirmar?')) return;
                 var r = atualizarStatusTeologia(id, act);
@@ -2659,6 +2702,37 @@
             });
         }
         if (el('btnTeoContLimpar')) el('btnTeoContLimpar').addEventListener('click', limparFormCont);
+
+        // Formulário de perguntas
+        function carregarFormPerguntas() {
+            var ta = el('teoFormPerguntas');
+            if (!ta || typeof lerFormularioTeologia !== 'function') return;
+            var f = lerFormularioTeologia();
+            ta.value = (f.perguntas || []).map(function (p) {
+                if (typeof p === 'string') return p;
+                return (p.obrigatoria ? '*' : '') + (p.texto || '');
+            }).join('\n');
+        }
+        function salvarFormPerguntasUI() {
+            var ta = el('teoFormPerguntas');
+            var msgEl = el('teoFormMsg');
+            if (!ta || typeof salvarFormularioTeologia !== 'function') return;
+            var linhas = (ta.value || '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+            var perguntas = linhas.map(function (l) {
+                var obr = l.charAt(0) === '*';
+                var texto = obr ? l.slice(1).trim() : l;
+                return { texto: texto, obrigatoria: obr };
+            }).filter(function (p) { return p.texto; });
+            salvarFormularioTeologia({ perguntas: perguntas });
+            if (msgEl) { msgEl.textContent = 'Formulário salvo (' + perguntas.length + ' pergunta(s)).'; msgEl.className = 'text-xs text-emerald-700 self-center'; }
+        }
+        carregarFormPerguntas();
+        if (el('btnTeoFormSalvar')) el('btnTeoFormSalvar').addEventListener('click', salvarFormPerguntasUI);
+        if (el('btnTeoFormLimpar')) el('btnTeoFormLimpar').addEventListener('click', function () {
+            if (el('teoFormPerguntas')) el('teoFormPerguntas').value = '';
+            if (typeof salvarFormularioTeologia === 'function') salvarFormularioTeologia({ perguntas: [] });
+            if (el('teoFormMsg')) { el('teoFormMsg').textContent = 'Perguntas limpas.'; el('teoFormMsg').className = 'text-xs text-gray-500 self-center'; }
+        });
         var form = el('formTeoConteudo');
         if (form) {
             form.addEventListener('submit', function (e) {
