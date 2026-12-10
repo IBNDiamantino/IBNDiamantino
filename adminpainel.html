@@ -352,7 +352,7 @@
                 <h2 class="text-xl font-bold text-primary mb-1">📖 Formação em Teologia</h2>
                 <p class="text-sm text-gray-600 mb-4">
                     Pré-seleção, aprovação e <strong>liberação expressa</strong> dos conteúdos.
-                    Membros comuns <strong>não</strong> veem links do curso até a gestão liberar.
+                    Membros comuns <strong>não</strong> veem links do curso até a gestão liberar. As inscrições <strong>sincronizam pelo Firebase</strong> entre aparelhos — use <em>Atualizar lista</em> para puxar da nuvem.
                 </p>
 
                 <div class="flex flex-wrap gap-2 mb-4 text-sm">
@@ -2607,7 +2607,27 @@
     function boot() {
         if (!el('secTeologiaGestao')) return;
         if (el('teoFiltroStatus')) el('teoFiltroStatus').addEventListener('change', renderInscricoes);
-        if (el('btnTeoAtualizar')) el('btnTeoAtualizar').addEventListener('click', renderInscricoes);
+        if (el('btnTeoAtualizar')) {
+            el('btnTeoAtualizar').addEventListener('click', function () {
+                var btn = el('btnTeoAtualizar');
+                if (btn) { btn.disabled = true; btn.textContent = 'Sincronizando...'; }
+                var done = function () {
+                    if (btn) { btn.disabled = false; btn.textContent = 'Atualizar lista'; }
+                    renderInscricoes();
+                    renderConteudos();
+                };
+                if (typeof sincronizarTeologiaDaNuvem === 'function') {
+                    sincronizarTeologiaDaNuvem().then(done).catch(done);
+                } else if (typeof IBNNuvem !== 'undefined' && IBNNuvem.puxarTeologiaInscricoesParaLocal) {
+                    Promise.all([
+                        IBNNuvem.puxarTeologiaInscricoesParaLocal(),
+                        IBNNuvem.puxarTeologiaConteudosParaLocal ? IBNNuvem.puxarTeologiaConteudosParaLocal() : Promise.resolve()
+                    ]).then(done).catch(done);
+                } else {
+                    done();
+                }
+            });
+        }
         if (el('btnTeoContLimpar')) el('btnTeoContLimpar').addEventListener('click', limparFormCont);
         var form = el('formTeoConteudo');
         if (form) {
@@ -2625,8 +2645,16 @@
                 renderConteudos();
             });
         }
-        renderInscricoes();
-        renderConteudos();
+        // Carrega da nuvem primeiro (gestão vê inscrições de todos os aparelhos)
+        var apos = function () {
+            renderInscricoes();
+            renderConteudos();
+        };
+        if (typeof sincronizarTeologiaDaNuvem === 'function') {
+            sincronizarTeologiaDaNuvem().then(apos).catch(apos);
+        } else {
+            apos();
+        }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 500); });

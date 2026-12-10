@@ -52,6 +52,14 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // Formação em Teologia — pré-seleção e conteúdos (sync entre aparelhos)
+    match /teologia_inscricoes/{id} {
+      allow read, write: if true;
+    }
+    match /teologia_conteudos/{id} {
+      allow read, write: if true;
+    }
+
     // Push notifications (gestão)
     match /pushTokens/{id} {
       allow read, write: if true;

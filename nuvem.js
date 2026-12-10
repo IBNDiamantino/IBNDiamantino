@@ -2157,6 +2157,115 @@ const IBNNuvem = (function () {
     }
 
 
+
+    // ---------- Formação em Teologia (Firestore) ----------
+    async function salvarTeologiaInscricaoNuvem(item) {
+        if (!iniciar() || !db || !item) return { sucesso: false, mensagem: ultimoErro || 'Nuvem offline' };
+        try {
+            var id = String(item.id || ('TEO-' + Date.now()));
+            var doc = Object.assign({}, item, { id: id, atualizadoEm: item.atualizadoEm || new Date().toISOString() });
+            await db.collection('teologia_inscricoes').doc(id).set(doc, { merge: true });
+            return { sucesso: true, id: id };
+        } catch (e) {
+            ultimoErro = (e && e.message) || String(e);
+            return { sucesso: false, mensagem: ultimoErro };
+        }
+    }
+
+    async function puxarTeologiaInscricoesParaLocal() {
+        if (!iniciar() || !db) return { sucesso: false, lista: [], mensagem: ultimoErro || 'Nuvem offline' };
+        try {
+            var snap = await db.collection('teologia_inscricoes').get();
+            var nuvemLista = [];
+            snap.forEach(function (d) { nuvemLista.push(d.data()); });
+            var local = [];
+            try { local = JSON.parse(localStorage.getItem('ibn_teologia_inscricoes') || '[]'); } catch (e) { local = []; }
+            if (!Array.isArray(local)) local = [];
+            var porId = {};
+            local.forEach(function (p) { if (p && p.id) porId[String(p.id)] = p; });
+            nuvemLista.forEach(function (p) {
+                if (!p || !p.id) return;
+                var id = String(p.id);
+                var ant = porId[id];
+                if (!ant) {
+                    porId[id] = p;
+                    return;
+                }
+                // quem tem atualizadoEm mais recente ganha
+                var tN = String(p.atualizadoEm || p.criadoEm || '');
+                var tL = String(ant.atualizadoEm || ant.criadoEm || '');
+                if (tN >= tL) porId[id] = Object.assign({}, ant, p);
+                else porId[id] = Object.assign({}, p, ant);
+            });
+            var mesclada = Object.keys(porId).map(function (k) { return porId[k]; });
+            mesclada.sort(function (a, b) {
+                return String(b.criadoEm || b.atualizadoEm || '').localeCompare(String(a.criadoEm || a.atualizadoEm || ''));
+            });
+            localStorage.setItem('ibn_teologia_inscricoes', JSON.stringify(mesclada));
+            return { sucesso: true, lista: mesclada, quantidade: mesclada.length };
+        } catch (e) {
+            ultimoErro = (e && e.message) || String(e);
+            return { sucesso: false, lista: [], mensagem: ultimoErro };
+        }
+    }
+
+    async function salvarTeologiaConteudoNuvem(item) {
+        if (!iniciar() || !db || !item) return { sucesso: false, mensagem: ultimoErro || 'Nuvem offline' };
+        try {
+            var id = String(item.id || ('TC-' + Date.now()));
+            var doc = Object.assign({}, item, { id: id, atualizadoEm: item.atualizadoEm || new Date().toISOString() });
+            await db.collection('teologia_conteudos').doc(id).set(doc, { merge: true });
+            return { sucesso: true, id: id };
+        } catch (e) {
+            ultimoErro = (e && e.message) || String(e);
+            return { sucesso: false, mensagem: ultimoErro };
+        }
+    }
+
+    async function puxarTeologiaConteudosParaLocal() {
+        if (!iniciar() || !db) return { sucesso: false, lista: [], mensagem: ultimoErro || 'Nuvem offline' };
+        try {
+            var snap = await db.collection('teologia_conteudos').get();
+            var nuvemLista = [];
+            snap.forEach(function (d) { nuvemLista.push(d.data()); });
+            var local = [];
+            try { local = JSON.parse(localStorage.getItem('ibn_teologia_conteudos') || '[]'); } catch (e) { local = []; }
+            if (!Array.isArray(local)) local = [];
+            var porId = {};
+            local.forEach(function (p) { if (p && p.id) porId[String(p.id)] = p; });
+            nuvemLista.forEach(function (p) {
+                if (!p || !p.id) return;
+                var id = String(p.id);
+                var ant = porId[id];
+                if (!ant) porId[id] = p;
+                else {
+                    var tN = String(p.atualizadoEm || '');
+                    var tL = String(ant.atualizadoEm || '');
+                    if (tN >= tL) porId[id] = Object.assign({}, ant, p);
+                    else porId[id] = Object.assign({}, p, ant);
+                }
+            });
+            var mesclada = Object.keys(porId).map(function (k) { return porId[k]; });
+            mesclada.sort(function (a, b) { return (a.ordem || 0) - (b.ordem || 0); });
+            localStorage.setItem('ibn_teologia_conteudos', JSON.stringify(mesclada));
+            return { sucesso: true, lista: mesclada, quantidade: mesclada.length };
+        } catch (e) {
+            ultimoErro = (e && e.message) || String(e);
+            return { sucesso: false, lista: [], mensagem: ultimoErro };
+        }
+    }
+
+    async function removerTeologiaConteudoNuvem(id) {
+        if (!iniciar() || !db || !id) return { sucesso: false, mensagem: ultimoErro || 'Nuvem offline' };
+        try {
+            await db.collection('teologia_conteudos').doc(String(id)).delete();
+            return { sucesso: true };
+        } catch (e) {
+            ultimoErro = (e && e.message) || String(e);
+            return { sucesso: false, mensagem: ultimoErro };
+        }
+    }
+
     return {
         iniciar: iniciar,
         sincronizarTudoDaNuvem: sincronizarTudoDaNuvem,
@@ -2211,6 +2320,11 @@ const IBNNuvem = (function () {
         puxarPedidosOracaoParaLocal: puxarPedidosOracaoParaLocal,
         salvarInscritoEventoNuvem: salvarInscritoEventoNuvem,
         puxarInscritosEventosParaLocal: puxarInscritosEventosParaLocal,
-        removerInscritoEventoNuvem: removerInscritoEventoNuvem
+        removerInscritoEventoNuvem: removerInscritoEventoNuvem,
+        salvarTeologiaInscricaoNuvem: salvarTeologiaInscricaoNuvem,
+        puxarTeologiaInscricoesParaLocal: puxarTeologiaInscricoesParaLocal,
+        salvarTeologiaConteudoNuvem: salvarTeologiaConteudoNuvem,
+        puxarTeologiaConteudosParaLocal: puxarTeologiaConteudosParaLocal,
+        removerTeologiaConteudoNuvem: removerTeologiaConteudoNuvem
     };
 })();

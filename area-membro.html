@@ -880,8 +880,21 @@
         }
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(render, 400); });
-    else setTimeout(render, 400);
+    function bootTeo() {
+        var go = function () { try { render(); } catch (e) {} };
+        if (typeof sincronizarTeologiaDaNuvem === 'function') {
+            sincronizarTeologiaDaNuvem().then(go).catch(go);
+        } else if (typeof IBNNuvem !== 'undefined' && IBNNuvem.puxarTeologiaInscricoesParaLocal) {
+            Promise.all([
+                IBNNuvem.puxarTeologiaInscricoesParaLocal(),
+                IBNNuvem.puxarTeologiaConteudosParaLocal ? IBNNuvem.puxarTeologiaConteudosParaLocal() : Promise.resolve()
+            ]).then(go).catch(go);
+        } else {
+            setTimeout(go, 300);
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootTeo);
+    else bootTeo();
 })();
 </script>
 

@@ -6150,6 +6150,11 @@ function registrarInscricaoTeologia(dados) {
     };
     lista.unshift(item);
     salvarTeologiaInscricoes(lista.slice(0, 300));
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.salvarTeologiaInscricaoNuvem) {
+            IBNNuvem.salvarTeologiaInscricaoNuvem(item).catch(function () {});
+        }
+    } catch (eN) {}
     return item;
 }
 
@@ -6202,6 +6207,18 @@ function atualizarStatusTeologia(id, novoStatus, extra) {
         } catch (e) {}
     }
     salvarTeologiaInscricoes(lista);
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.salvarTeologiaInscricaoNuvem) {
+            IBNNuvem.salvarTeologiaInscricaoNuvem(lista[idx]).catch(function () {});
+        }
+    } catch (eN) {}
+    // se liberou, tenta subir flag do membro
+    try {
+        if (String(lista[idx].status).toLowerCase() === 'liberado' && lista[idx].membroId && typeof enviarMembroParaNuvem === 'function') {
+            var mm = (typeof lerMembros === 'function' ? lerMembros() : []).find(function (x) { return String(x.id) === String(lista[idx].membroId); });
+            if (mm) enviarMembroParaNuvem(mm, { force: true }).catch(function () {});
+        }
+    } catch (eM) {}
     return { sucesso: true, item: lista[idx] };
 }
 
@@ -6213,6 +6230,11 @@ function vincularMembroInscricaoTeologia(inscricaoId, membroId) {
     lista[idx].membroId = membroId || null;
     lista[idx].atualizadoEm = new Date().toISOString();
     salvarTeologiaInscricoes(lista);
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.salvarTeologiaInscricaoNuvem) {
+            IBNNuvem.salvarTeologiaInscricaoNuvem(lista[idx]).catch(function () {});
+        }
+    } catch (eN) {}
     return { sucesso: true, item: lista[idx] };
 }
 
@@ -6235,6 +6257,11 @@ function salvarConteudoTeologia(dados) {
     else lista.push(item);
     lista.sort(function (a, b) { return (a.ordem || 0) - (b.ordem || 0); });
     salvarTeologiaConteudos(lista);
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.salvarTeologiaConteudoNuvem) {
+            IBNNuvem.salvarTeologiaConteudoNuvem(item).catch(function () {});
+        }
+    } catch (eN) {}
     return { sucesso: true, item: item };
 }
 
@@ -6242,6 +6269,11 @@ function removerConteudoTeologia(id) {
     if (!podeGerenciarTeologia()) return { sucesso: false, mensagem: 'Sem permissão.' };
     var lista = lerTeologiaConteudos().filter(function (x) { return String(x.id) !== String(id); });
     salvarTeologiaConteudos(lista);
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.removerTeologiaConteudoNuvem) {
+            IBNNuvem.removerTeologiaConteudoNuvem(id).catch(function () {});
+        }
+    } catch (eN) {}
     return { sucesso: true };
 }
 
@@ -6300,4 +6332,26 @@ function conteudosTeologiaParaUsuario(u) {
         }
         return true;
     });
+}
+
+
+/** Puxa inscrições e conteúdos de Teologia do Firebase para este aparelho. */
+async function sincronizarTeologiaDaNuvem() {
+    var r1 = { sucesso: false }, r2 = { sucesso: false };
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.puxarTeologiaInscricoesParaLocal) {
+            r1 = await IBNNuvem.puxarTeologiaInscricoesParaLocal();
+        }
+    } catch (e) { r1 = { sucesso: false, mensagem: String(e) }; }
+    try {
+        if (typeof IBNNuvem !== 'undefined' && IBNNuvem.puxarTeologiaConteudosParaLocal) {
+            r2 = await IBNNuvem.puxarTeologiaConteudosParaLocal();
+        }
+    } catch (e) { r2 = { sucesso: false, mensagem: String(e) }; }
+    return {
+        sucesso: !!(r1 && r1.sucesso) || !!(r2 && r2.sucesso),
+        inscricoes: (r1 && r1.quantidade) || 0,
+        conteudos: (r2 && r2.quantidade) || 0,
+        mensagem: (r1 && r1.mensagem) || (r2 && r2.mensagem) || ''
+    };
 }
