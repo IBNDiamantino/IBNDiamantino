@@ -374,7 +374,6 @@
                         <label class="block text-xs font-bold text-gray-600 mb-1">Por que deseja fazer esta formação?</label>
                         <textarea name="motivacao" id="teoMotivacao" rows="3" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" placeholder="Conte um pouco do seu chamado ou objetivo (opcional)"></textarea>
                     </div>
-                    <div id="teoPerguntasExtras" class="space-y-3"></div>
                     <button type="submit" id="btnEnviarTeologia" class="w-full bg-secondary text-primary font-bold py-3.5 rounded-xl shadow hover:bg-yellow-400 transition">
                         <i class="fa fa-paper-plane mr-2"></i> Enviar inscrição
                     </button>
@@ -383,34 +382,12 @@
             </div>
 
             <!-- Painel: sucesso -->
-                        <!-- Painel: já inscrito / status -->
-            <div id="painelTeologiaStatus" class="hidden p-6 text-center space-y-3">
-                <div class="w-14 h-14 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-amber-700 text-2xl">
-                    <i class="fa fa-hourglass-half"></i>
-                </div>
-                <h4 class="font-bold text-primary text-lg">Inscrição já registrada</h4>
-                <div class="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
-                    <p class="text-xs text-gray-500 uppercase tracking-wide">Número da inscrição</p>
-                    <p id="teoNumeroInscricaoStatus" class="text-xl font-mono font-bold text-primary tracking-wide">—</p>
-                </div>
-                <p id="teoStatusTexto" class="text-sm text-gray-600">Sua solicitação está aguardando resposta da gestão.</p>
-                <p class="text-xs text-gray-500">Acompanhe também na <strong>Área do Membro</strong>. Não envie outra inscrição enquanto esta estiver em andamento.</p>
-                <button type="button" id="btnFecharTeologiaStatus" class="w-full border border-primary text-primary font-bold py-2.5 rounded-xl hover:bg-primary hover:text-white transition">
-                    Fechar
-                </button>
-            </div>
-
             <div id="painelTeologiaOk" class="hidden p-6 text-center space-y-3">
                 <div class="w-14 h-14 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 text-2xl">
                     <i class="fa fa-check"></i>
                 </div>
                 <h4 class="font-bold text-primary text-lg">Inscrição enviada!</h4>
-                <div class="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3">
-                    <p class="text-xs text-gray-500 uppercase tracking-wide">Número da inscrição</p>
-                    <p id="teoNumeroInscricaoOk" class="text-xl font-mono font-bold text-primary tracking-wide">—</p>
-                    <p class="text-xs text-gray-500 mt-1">Guarde este número para acompanhar o pedido.</p>
-                </div>
-                <p class="text-sm text-gray-600">Sua pré-seleção foi registrada e está <strong>aguardando análise</strong> da equipe da IBN. Você pode ver o status na Área do Membro. Não é necessário se inscrever de novo.</p>
+                <p class="text-sm text-gray-600">Sua pré-seleção foi registrada. A equipe da IBN analisará e entrará em contato. Se aprovado(a), você continua a formação.</p>
                 <a id="linkWaTeologia" href="#" target="_blank" rel="noopener" class="inline-flex items-center justify-center gap-2 w-full bg-green-600 text-white font-bold py-3 rounded-xl hover:bg-green-700">
                     <i class="fa fa-whatsapp"></i> Avisar a igreja no WhatsApp
                 </a>
@@ -641,6 +618,65 @@
                                 </div>
                             </div>
                             <p id="bibHomeMsg" class="text-[10px] md:text-xs text-gray-400 mt-1.5">Role com o dedo no celular ou com a rodinha do mouse no computador.</p>
+                        </div>
+                    </div>
+
+                    <!-- Plano de Leitura Bíblica 2027 — botão + painel -->
+                    <div class="mt-3 md:mt-4">
+                        <button type="button" id="btnAbrirPlanoLeitura"
+                            class="w-full flex items-center justify-between gap-3 px-4 py-3 md:py-3.5 rounded-xl border-2 border-secondary/60 bg-gradient-to-r from-primary to-accent text-white shadow hover:opacity-95 transition">
+                            <span class="text-left">
+                                <span class="block text-secondary text-[10px] md:text-xs font-bold uppercase tracking-wide">Ano de Renovação · IBN</span>
+                                <span class="block text-sm md:text-base font-bold">📖 Plano de Leitura Bíblica 2027</span>
+                            </span>
+                            <span class="text-xs md:text-sm font-bold bg-secondary text-primary px-3 py-1.5 rounded-lg shrink-0">Abrir</span>
+                        </button>
+                    </div>
+
+                    <!-- Painel do plano (oculto até clicar em Abrir) -->
+                    <div id="planoLeituraPainel" class="hidden fixed inset-0 z-[80] flex items-end md:items-center justify-center">
+                        <div id="planoLeituraBackdrop" class="absolute inset-0 bg-black/50"></div>
+                        <div class="relative z-10 w-full md:max-w-lg max-h-[92vh] md:max-h-[88vh] overflow-y-auto bg-white rounded-t-2xl md:rounded-2xl shadow-2xl border border-[#d4c4a8]/60 m-0 md:m-4">
+                            <div class="sticky top-0 z-10 bg-gradient-to-r from-primary to-accent text-white px-4 py-3 md:px-5 md:py-4 flex items-start justify-between gap-3">
+                                <div class="min-w-0">
+                                    <p class="text-secondary text-[10px] md:text-xs font-bold uppercase tracking-wide">IBN Diamantino · Ano de Renovação</p>
+                                    <h3 class="text-base md:text-lg font-bold leading-tight">📖 Plano de Leitura Bíblica 2027</h3>
+                                    <p class="text-white/80 text-[11px] mt-0.5">Gênesis → Apocalipse em 1 ano</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p id="planoPctGeral" class="text-secondary font-bold text-sm">0 / 365</p>
+                                    <button type="button" id="btnFecharPlanoLeitura"
+                                        class="mt-1 bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-lg border border-white/30">
+                                        Sair
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-3 md:p-5 space-y-3">
+                                <div class="rounded-xl border-2 border-secondary/50 bg-[#faf6ef] p-3 md:p-4">
+                                    <p class="text-[10px] md:text-xs font-bold text-primary uppercase tracking-wide mb-1">Leitura de hoje</p>
+                                    <p id="planoHojeData" class="text-xs text-gray-500 mb-1"></p>
+                                    <p id="planoHojeRef" class="text-lg md:text-xl font-bold text-primary font-serif"></p>
+                                    <div class="flex flex-wrap gap-2 mt-3">
+                                        <button type="button" id="btnPlanoAbrirBiblia" class="bg-primary text-white font-bold text-xs md:text-sm px-3 py-2 rounded-lg hover:bg-accent">
+                                            Abrir na Bíblia
+                                        </button>
+                                        <button type="button" id="btnPlanoMarcarHoje" class="border border-primary text-primary font-bold text-xs md:text-sm px-3 py-2 rounded-lg hover:bg-primary/5">
+                                            ✓ Marcar como lido
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <label class="text-xs font-bold text-primary">Mês</label>
+                                    <select id="planoMesSel" class="border border-gray-300 rounded-lg px-2 py-1.5 text-xs md:text-sm bg-white"></select>
+                                    <span id="planoMesPct" class="text-[11px] text-gray-500"></span>
+                                </div>
+                                <div id="planoListaDias" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-[40vh] overflow-y-auto text-sm"></div>
+                                <p class="text-[10px] md:text-xs text-gray-400">Marque o que já leu (adiantar ou recuperar atraso). Progresso neste aparelho.</p>
+                                <button type="button" id="btnFecharPlanoLeitura2"
+                                    class="w-full mt-1 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-primary font-bold text-sm border border-gray-200">
+                                    Sair · voltar ao site
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1142,6 +1178,9 @@
     <script src="eventos-supabase.js"></script>
     <script src="nuvem.js"></script>
     <script src="conta.js"></script>
+    <script src="plano-leitura-2027.js"></script>
+    <script src="push-notify.js"></script>
+    <script src="avisos-membro.js"></script>
     <script src="playlist-data.js"></script>
 
     <script>
@@ -4123,68 +4162,9 @@
         var info = el('painelTeologiaInfo');
         var form = el('painelTeologiaForm');
         var ok = el('painelTeologiaOk');
-        var st = el('painelTeologiaStatus');
         if (info) info.classList.toggle('hidden', qual !== 'info');
         if (form) form.classList.toggle('hidden', qual !== 'form');
         if (ok) ok.classList.toggle('hidden', qual !== 'ok');
-        if (st) st.classList.toggle('hidden', qual !== 'status');
-    }
-
-    function textoStatusInscricao(st) {
-        st = String(st || '').toLowerCase();
-        if (st === 'pre-selecao') return 'Sua inscrição está em pré-seleção, aguardando análise da gestão.';
-        if (st === 'aprovado') return 'Pré-seleção aprovada. Aguarde a liberação dos conteúdos.';
-        if (st === 'liberado') return 'Acesso liberado! Veja os materiais na Área do Membro.';
-        if (st === 'rejeitado') return 'Inscrição não aprovada neste momento. Você pode solicitar novamente.';
-        if (st === 'excluido') return 'Inscrição excluída pela gestão. Você pode solicitar novamente.';
-        return 'Status: ' + (st || '—');
-    }
-
-    function mostrarStatusExistente(insc) {
-        if (!insc) return;
-        var num = insc.numeroInscricao || insc.id || '—';
-        if (el('teoNumeroInscricaoStatus')) el('teoNumeroInscricaoStatus').textContent = num;
-        if (el('teoStatusTexto')) el('teoStatusTexto').textContent = textoStatusInscricao(insc.status);
-        mostrarPainel('status');
-    }
-
-    function carregarPerguntasExtras() {
-        var box = el('teoPerguntasExtras');
-        if (!box) return;
-        box.innerHTML = '';
-        if (typeof lerFormularioTeologia !== 'function') return;
-        var f = lerFormularioTeologia();
-        var perguntas = (f && f.perguntas) || [];
-        perguntas.forEach(function (p, idx) {
-            var texto = typeof p === 'string' ? p : (p.texto || '');
-            var obr = typeof p === 'object' && p.obrigatoria;
-            if (!texto) return;
-            var id = 'teoPergExtra_' + idx;
-            var wrap = document.createElement('div');
-            wrap.innerHTML = '<label class="block text-xs font-bold text-gray-600 mb-1">' +
-                (obr ? '* ' : '') + texto.replace(/</g, '&lt;') + '</label>' +
-                '<input type="text" id="' + id + '" data-perg="' + texto.replace(/"/g, '&quot;') + '" data-obr="' + (obr ? '1' : '0') + '" class="w-full p-3 border rounded-lg focus:ring-2 focus:ring-secondary outline-none" ' +
-                (obr ? 'required' : '') + ' />';
-            box.appendChild(wrap);
-        });
-    }
-
-    function coletarRespostasExtras() {
-        var box = el('teoPerguntasExtras');
-        if (!box) return null;
-        var inputs = box.querySelectorAll('input[data-perg]');
-        if (!inputs.length) return null;
-        var out = {};
-        for (var i = 0; i < inputs.length; i++) {
-            var inp = inputs[i];
-            var perg = inp.getAttribute('data-perg') || ('Pergunta ' + (i + 1));
-            var val = (inp.value || '').trim();
-            if (inp.getAttribute('data-obr') === '1' && !val) {
-                return { erro: 'Responda: ' + perg };
-            }
-            out[perg] = val;
-        }
-        return out;
     }
 
     function preencherSeLogado() {
@@ -4202,19 +4182,18 @@
         } catch (err) {}
     }
 
-        function salvarInscricao(dados) {
-        if (!ehMembroParaTeologia()) return { erro: true, mensagem: 'Sem permissão para se inscrever.' };
+    function salvarInscricao(dados) {
+        if (!ehMembroParaTeologia()) return null;
         try {
             var u = (typeof getUsuarioLogado === 'function') ? getUsuarioLogado() : null;
             if (u && u.id) dados.membroId = u.id;
         } catch (e) {}
         if (typeof registrarInscricaoTeologia === 'function') {
             var item = registrarInscricaoTeologia(dados);
-            if (!item) return { erro: true, mensagem: 'Não foi possível registrar.' };
-            if (item.erro) return item;
+            if (!item) return null;
             try {
                 if (window.IBNNuvem && typeof IBNNuvem.registrarAtividade === 'function') {
-                    IBNNuvem.registrarAtividade('teologia', 'Pré-seleção: ' + dados.nome + ' — ' + dados.modalidade + ' · Nº ' + (item.numeroInscricao || item.id), (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null));
+                    IBNNuvem.registrarAtividade('teologia', 'Pré-seleção: ' + dados.nome + ' — ' + dados.modalidade, (typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null));
                 }
             } catch (e) {}
             return item;
@@ -4223,7 +4202,6 @@
         try { lista = JSON.parse(localStorage.getItem(CHAVE) || '[]'); } catch (e) { lista = []; }
         if (!Array.isArray(lista)) lista = [];
         dados.id = 'TEO-' + Date.now();
-        dados.numeroInscricao = dados.numeroInscricao || ('TEO-' + Date.now());
         dados.criadoEm = new Date().toISOString();
         dados.status = 'pre-selecao';
         lista.unshift(dados);
@@ -4239,7 +4217,6 @@
             (d.email ? '*E-mail:* ' + d.email + '\n' : '') +
             '*Modalidade:* ' + d.modalidade + '\n' +
             '*Membro IBN:* ' + d.membro + '\n' +
-            (d.numeroInscricao ? '*Nº inscrição:* ' + d.numeroInscricao + '\n' : '') +
             (d.motivacao ? '*Motivação:* ' + d.motivacao + '\n' : '') +
             '\n_Inscrição enviada pelo site ibndiamantino.com.br_'
         );
@@ -4288,20 +4265,8 @@
                     atualizarVisibilidadeTeologia();
                     return;
                 }
-                // Se já tem inscrição ativa, mostra status (não permite nova)
-                var ativa = null;
-                try {
-                    if (typeof inscricaoAtivaTeologiaDoUsuario === 'function') {
-                        ativa = inscricaoAtivaTeologiaDoUsuario();
-                    }
-                } catch (e) {}
-                if (ativa) {
-                    mostrarStatusExistente(ativa);
-                    return;
-                }
                 mostrarPainel('form');
                 preencherSeLogado();
-                carregarPerguntasExtras();
                 try {
                     var mem = el('teoMembro');
                     if (mem) mem.value = 'Sim';
@@ -4310,8 +4275,6 @@
                 if (f) f.scrollTop = 0;
             });
         }
-        var btnFecharSt = el('btnFecharTeologiaStatus');
-        if (btnFecharSt) btnFecharSt.addEventListener('click', fecharModalTeologia);
         var btnVoltar = el('btnVoltarTeologiaInfo');
         if (btnVoltar) btnVoltar.addEventListener('click', function () { mostrarPainel('info'); });
 
@@ -4410,6 +4373,206 @@
 
     window.abrirModalTeologia = abrirModalTeologia;
     window.atualizarVisibilidadeTeologia = atualizarVisibilidadeTeologia;
+})();
+</script>
+
+
+<script>
+(function () {
+  function tryAvisos() {
+    try {
+      if (typeof IBNAvisosMembro === 'undefined') return;
+      if (typeof getUsuarioLogado === 'function' && getUsuarioLogado()) {
+        IBNAvisosMembro.iniciar({ mostrarBannerAniv: true });
+      }
+    } catch (e) {}
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(tryAvisos, 800); });
+  else setTimeout(tryAvisos, 800);
+})();
+</script>
+
+
+<script>
+(function () {
+  function el(id) { return document.getElementById(id); }
+  function bootPlano() {
+    if (typeof IBNPlanoLeitura === 'undefined') return;
+    var P = IBNPlanoLeitura;
+    var sel = el('planoMesSel');
+    var lista = el('planoListaDias');
+    if (!sel || !lista) return;
+
+    var painel = el('planoLeituraPainel');
+    function abrirPlano() {
+      if (!painel) return;
+      painel.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      try { renderHoje(); renderMes(); atualizarPct(); } catch (e) {}
+    }
+    function fecharPlano() {
+      if (!painel) return;
+      painel.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+    var btnAbrir = el('btnAbrirPlanoLeitura');
+    if (btnAbrir) btnAbrir.onclick = abrirPlano;
+    var btnFechar = el('btnFecharPlanoLeitura');
+    if (btnFechar) btnFechar.onclick = fecharPlano;
+    var btnFechar2 = el('btnFecharPlanoLeitura2');
+    if (btnFechar2) btnFechar2.onclick = fecharPlano;
+    var backdrop = el('planoLeituraBackdrop');
+    if (backdrop) backdrop.onclick = fecharPlano;
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && painel && !painel.classList.contains('hidden')) fecharPlano();
+    });
+
+    // meses
+    sel.innerHTML = '';
+    Object.keys(P.MESES).sort(function (a, b) { return +a - +b; }).forEach(function (m) {
+      var o = document.createElement('option');
+      o.value = m;
+      o.textContent = P.MESES[m];
+      sel.appendChild(o);
+    });
+    var hoje = P.leituraHoje();
+    sel.value = String(hoje.mes);
+
+    function atualizarPct() {
+      var n = P.totalMarcados();
+      var pg = el('planoPctGeral');
+      if (pg) pg.textContent = n + ' / 365';
+    }
+
+    function renderHoje() {
+      var h = P.leituraHoje();
+      var d = el('planoHojeData');
+      var r = el('planoHojeRef');
+      if (d) d.textContent = h.dataLabel + (h.mesNome ? ' · ' + h.mesNome : '') + (h.pctMes ? ' · ' + h.pctMes + ' do ano (fim do mês)' : '');
+      if (r) r.textContent = h.leitura || 'Sem leitura cadastrada para este dia';
+      var btnM = el('btnPlanoMarcarHoje');
+      if (btnM) {
+        var ok = P.marcado(h.mes, h.dia);
+        btnM.textContent = ok ? '✓ Lido hoje' : '✓ Marcar como lido';
+        btnM.className = ok
+          ? 'bg-emerald-600 text-white font-bold text-xs md:text-sm px-3 py-2 rounded-lg'
+          : 'border border-primary text-primary font-bold text-xs md:text-sm px-3 py-2 rounded-lg hover:bg-primary/5';
+      }
+    }
+
+    function renderMes() {
+      var mes = +sel.value || hoje.mes;
+      var pct = el('planoMesPct');
+      if (pct) pct.textContent = (P.PCT[String(mes)] || '') + ' da Bíblia ao fim do mês';
+      var dias = P.diasDoMes(mes);
+      lista.innerHTML = dias.map(function (item) {
+        var ok = P.marcado(mes, item.dia);
+        var isHoje = (mes === hoje.mes && item.dia === hoje.dia);
+        return '<button type="button" data-mes="' + mes + '" data-dia="' + item.dia + '" data-ref="' + String(item.leitura || '').replace(/"/g, '&quot;') + '" class="plano-dia text-left flex items-center gap-2 px-2.5 py-2 rounded-lg border ' +
+          (isHoje ? 'border-secondary bg-secondary/15 ' : 'border-gray-200 bg-white ') +
+          (ok ? 'opacity-80 ' : '') + 'hover:border-primary/40 transition">' +
+          '<span class="w-6 h-6 rounded-full border flex items-center justify-center text-xs shrink-0 ' +
+          (ok ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-gray-300 text-gray-400') + '">' + (ok ? '✓' : item.dia) + '</span>' +
+          '<span class="flex-1 min-w-0"><span class="font-bold text-primary text-xs">Dia ' + item.dia + '</span> · <span class="font-serif text-gray-800">' + (item.leitura || '') + '</span></span>' +
+          '</button>';
+      }).join('');
+
+      lista.querySelectorAll('.plano-dia').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mes = +btn.getAttribute('data-mes');
+          var dia = +btn.getAttribute('data-dia');
+          var ref = btn.getAttribute('data-ref') || '';
+          P.alternarMarca(mes, dia);
+          renderMes();
+          renderHoje();
+          atualizarPct();
+          // também tenta abrir leitura
+          tryAbrirNaBiblia(ref);
+        });
+      });
+    }
+
+    function tryAbrirNaBiblia(refTxt) {
+      if (!refTxt || typeof P.parseLeitura !== 'function') return;
+      var parsed = P.parseLeitura(refTxt);
+      if (!parsed || !parsed.ab) return;
+      var selL = el('bibHomeLivro');
+      var selC = el('bibHomeCap');
+      var selR = el('bibHomeVer');
+      if (!selL) return;
+      var NOMES = {
+        gn:'gênesis',ex:'êxodo',lv:'levítico',nm:'números',dt:'deuteronômio',js:'josué',jz:'juízes',rt:'rute',
+        '1sm':'1 samuel','2sm':'2 samuel','1rs':'1 reis','2rs':'2 reis','1cr':'1 crônicas','2cr':'2 crônicas',
+        ed:'esdras',ne:'neemias',et:'ester','jó':'jó',sl:'salmos',pv:'provérbios',ec:'eclesiastes',ct:'cânticos',
+        is:'isaías',jr:'jeremias',lm:'lamentações',ez:'ezequiel',dn:'daniel',os:'oséias',jl:'joel',am:'amós',
+        ob:'obadias',jn:'jonas',mq:'miquéias',na:'naum',hc:'habacuque',sf:'sofonias',ag:'ageu',zc:'zacarias',ml:'malaquias',
+        mt:'mateus',mc:'marcos',lc:'lucas',jo:'joão',at:'atos',rm:'romanos','1co':'1 coríntios','2co':'2 coríntios',
+        gl:'gálatas',ef:'efésios',fp:'filipenses',cl:'colossenses','1ts':'1 tessalonicenses','2ts':'2 tessalonicenses',
+        '1tm':'1 timóteo','2tm':'2 timóteo',tt:'tito',fm:'filemom',hb:'hebreus',tg:'tiago','1pe':'1 pedro','2pe':'2 pedro',
+        '1jo':'1 joão','2jo':'2 joão','3jo':'3 joão',jd:'judas',ap:'apocalipse'
+      };
+      var nomeAlvo = (NOMES[parsed.ab] || parsed.ab || '').toLowerCase();
+      var tentar = function (n) {
+        if (!selL.options || selL.options.length < 3) {
+          if (n < 25) setTimeout(function () { tentar(n + 1); }, 250);
+          return;
+        }
+        var foundIdx = -1;
+        for (var i = 0; i < selL.options.length; i++) {
+          var tx = String(selL.options[i].textContent || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+          var alvo = nomeAlvo.normalize('NFD').replace(/[̀-ͯ]/g, '');
+          if (!tx || tx.indexOf('selecione') >= 0) continue;
+          if (tx === alvo || tx.indexOf(alvo) === 0 || alvo.indexOf(tx) === 0) {
+            foundIdx = i; break;
+          }
+        }
+        if (foundIdx < 0) return;
+        selL.selectedIndex = foundIdx;
+        selL.dispatchEvent(new Event('change'));
+        setTimeout(function () {
+          if (selC) {
+            selC.value = String(parsed.capIni);
+            selC.dispatchEvent(new Event('change'));
+          }
+          setTimeout(function () {
+            if (selR) {
+              selR.value = '1';
+              selR.dispatchEvent(new Event('change'));
+            }
+            // botão capítulo completo se existir
+            var btnCont = el('bibHomeCont');
+            if (btnCont) btnCont.click();
+            var sec = el('biblia');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 120);
+        }, 180);
+      };
+      tentar(0);
+    }
+
+    if (el('btnPlanoAbrirBiblia')) {
+      el('btnPlanoAbrirBiblia').onclick = function () {
+        var h = P.leituraHoje();
+        fecharPlano();
+        tryAbrirNaBiblia(h.leitura);
+      };
+    }
+    if (el('btnPlanoMarcarHoje')) {
+      el('btnPlanoMarcarHoje').onclick = function () {
+        var h = P.leituraHoje();
+        P.alternarMarca(h.mes, h.dia);
+        renderHoje();
+        renderMes();
+        atualizarPct();
+      };
+    }
+    sel.addEventListener('change', renderMes);
+    renderHoje();
+    renderMes();
+    atualizarPct();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(bootPlano, 300); });
+  else setTimeout(bootPlano, 300);
 })();
 </script>
 
