@@ -82,10 +82,13 @@
         </p>
     </div>
 
+        <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+        <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+        <script src="firebase-config.js"></script>
         <script src="playlist-data.js"></script>
     <script>
         // ==================================================
-        // ✅ REPERTÓRIO — compartilhado (playlist-data.js)
+        // ✅ REPERTÓRIO — localStorage + Firebase (mesma lista do admin)
         // ==================================================
         let REPERTORIO = (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO))
             ? IBN_PLAYLIST_PADRAO.slice()
@@ -98,6 +101,31 @@
             }
         } catch (e) {}
 
+        function carregarPlaylistDaNuvem() {
+            try {
+                if (typeof NUVEM_ATIVA !== 'undefined' && !NUVEM_ATIVA) return;
+                if (typeof firebase === 'undefined' || typeof FIREBASE_CONFIG === 'undefined') return;
+                if (!firebase.apps || !firebase.apps.length) {
+                    try { firebase.initializeApp(FIREBASE_CONFIG); } catch (e0) {}
+                }
+                if (!firebase.apps || !firebase.apps.length || !firebase.firestore) return;
+                firebase.firestore().collection('config').doc('site_midia').get().then(function (snap) {
+                    if (!snap.exists) return;
+                    var d = snap.data() || {};
+                    if (!Array.isArray(d.playlist) || d.playlist.length < 3) return;
+                    REPERTORIO = d.playlist;
+                    try { localStorage.setItem('playlistLouvores', JSON.stringify(REPERTORIO)); } catch (eLs) {}
+                    if (typeof player !== 'undefined' && player && !player._tocandoAgora) {
+                        player.lista = player.embaralhar(REPERTORIO);
+                        player.indice = 0;
+                    }
+                    console.log('[IBN] playlist-louvores nuvem:', REPERTORIO.length);
+                }).catch(function () {});
+            } catch (e) {}
+        }
+        carregarPlaylistDaNuvem();
+        setTimeout(carregarPlaylistDaNuvem, 2000);
+
 
         // ==================================================
         // 🎵 SISTEMA DE REPRODUÇÃO
@@ -105,7 +133,15 @@
         const player = {
             lista: [],
             indice: -1,
-            audio: new Audio(),
+            audio: (function () {
+                var a = new Audio();
+                a.preload = 'metadata';
+                a.setAttribute('playsinline', 'true');
+                a.setAttribute('webkit-playsinline', 'true');
+                a.crossOrigin = 'anonymous';
+                return a;
+            })(),
+            _tocandoAgora: false,
 
             embaralhar(arr) {
                 const a = [...arr];
@@ -139,8 +175,22 @@
             anterior() { if (this.indice > 0) { this.indice--; this.tocar(); } },
 
             toggle() {
-                if (this.audio.paused) { this.audio.play(); this.atualizarBotao(true); }
-                else { this.audio.pause(); this.atualizarBotao(false); }
+                if (this.audio.paused) {
+                    // Garante lista da nuvem se chegou depois do init
+                    if (!this.lista.length && REPERTORIO.length) {
+                        this.lista = this.embaralhar(REPERTORIO);
+                        this.indice = 0;
+                        this.tocar();
+                        return;
+                    }
+                    this.audio.play().then(function () {}).catch(function () {});
+                    this._tocandoAgora = true;
+                    this.atualizarBotao(true);
+                } else {
+                    this.audio.pause();
+                    this._tocandoAgora = false;
+                    this.atualizarBotao(false);
+                }
             },
 
             atualizarBotao(tocando) {
@@ -156,8 +206,19 @@
         // 🎛️ Conectar botões
         // ==================================================
         document.addEventListener('DOMContentLoaded', () => {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js').then(function (reg) {
+                    try { reg.update(); } catch (e) {}
+                }).catch(function () {});
+            }
             player.iniciar();
             player.audio.addEventListener('ended', () => player.proxima());
+            player.audio.addEventListener('playing', () => { player._tocandoAgora = true; player.atualizarBotao(true); });
+            player.audio.addEventListener('pause', () => { player._tocandoAgora = false; });
+            player.audio.addEventListener('error', () => {
+                // pula faixa com URL quebrada
+                player.proxima();
+            });
             
             document.getElementById('btnPlay').onclick = () => player.toggle();
             document.getElementById('btnProximo').onclick = () => player.proxima();

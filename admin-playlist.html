@@ -74,8 +74,12 @@
                     <button type="button" id="btnSalvarPlaylist" class="bg-secondary text-primary px-4 py-2 rounded-lg font-bold text-sm hover:bg-yellow-400">
                         💾 Salvar playlist
                     </button>
+                    <button type="button" id="btnMigrarUrls" class="bg-primary text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-opacity-90" title="Troca o host antigo pelo Supabase atual">
+                        🔧 Corrigir URLs → Supabase atual
+                    </button>
                     <span id="msgPlaylist" class="text-xs text-gray-500 self-center"></span>
                 </div>
+                <p class="text-xs text-gray-500 mt-2">Áudios ficam no bucket <code>media/radio</code> do Supabase. A lista (títulos/URLs) continua no Firebase para todos os aparelhos.</p>
             </section>
 
             <!-- BANNER -->
@@ -103,6 +107,8 @@
     <script src="firebase-config.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="nuvem.js"></script>
     <script src="conta.js"></script>
     <script src="playlist-data.js"></script>
@@ -184,15 +190,88 @@
     var tipoUrl = document.getElementById('tipoUrl');
     var labelUrl = document.getElementById('labelUrl');
     var inputUrl = document.getElementById('url');
-    tipoUrl.addEventListener('change', function () {
-        if (tipoUrl.value === 'youtube') {
+    var fileAudio = document.getElementById('fileAudio');
+    var msgUpload = document.getElementById('msgUpload');
+
+    // Hosts Supabase
+    var HOST_ANTIGO = 'srvohdtvqsifhzccsgpe.supabase.co';
+    var HOST_NOVO = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL)
+        ? SUPABASE_URL.replace(/^https?:\/\//, '').replace(/\/$/, '')
+        : 'bkrcnsmnebdzhiwsrtgk.supabase.co';
+    var SUPA_PUBLIC_BASE = 'https://' + HOST_NOVO + '/storage/v1/object/public/media/radio/';
+
+    function getSupabase() {
+        try {
+            if (typeof supabase === 'undefined' || typeof SUPABASE_URL === 'undefined' || typeof SUPABASE_ANON_KEY === 'undefined') return null;
+            return supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        } catch (e) { return null; }
+    }
+
+    function migrarUrlParaSupabaseAtual(url) {
+        if (!url || typeof url !== 'string') return url;
+        // troca qualquer host supabase antigo / relativo pelo bucket atual
+        if (url.indexOf(HOST_ANTIGO) !== -1) {
+            return url.split(HOST_ANTIGO).join(HOST_NOVO);
+        }
+        // caminhos relativos antigos tipo audios/xxx.mp3
+        if (/^audios\//i.test(url) || /^\.?\/?radio\//i.test(url)) {
+            var nome = url.split('/').pop();
+            return SUPA_PUBLIC_BASE + nome;
+        }
+        return url;
+    }
+
+    function migrarListaUrls() {
+        var n = 0;
+        lista = lista.map(function (m) {
+            var u2 = migrarUrlParaSupabaseAtual(m.url);
+            if (u2 !== m.url) n++;
+            return { titulo: m.titulo, artista: m.artista, url: u2 };
+        });
+        return n;
+    }
+
+    // Já corrige a lista em memória ao abrir (não salva até clicar Salvar)
+    migrarListaUrls();
+
+    function atualizarCamposTipo() {
+        var t = tipoUrl.value;
+        if (fileAudio) fileAudio.classList.toggle('hidden', t !== 'upload');
+        if (inputUrl) inputUrl.classList.toggle('hidden', t === 'upload');
+        if (t === 'youtube') {
             labelUrl.textContent = 'Link do YouTube';
             inputUrl.placeholder = 'https://www.youtube.com/watch?v=...';
+            inputUrl.required = true;
+        } else if (t === 'upload') {
+            labelUrl.textContent = 'Arquivo MP3 (vai para Supabase media/radio)';
+            inputUrl.required = false;
+            inputUrl.value = '';
         } else {
-            labelUrl.textContent = 'Caminho do áudio no site';
-            inputUrl.placeholder = 'audios/nome-do-arquivo.mp3';
+            labelUrl.textContent = 'URL pública do áudio';
+            inputUrl.placeholder = SUPA_PUBLIC_BASE + 'nome.mp3';
+            inputUrl.required = true;
         }
-    });
+        if (msgUpload) msgUpload.textContent = '';
+    }
+    tipoUrl.addEventListener('change', atualizarCamposTipo);
+    atualizarCamposTipo();
+
+    async function uploadMp3ParaSupabase(file) {
+        var client = getSupabase();
+        if (!client) throw new Error('Supabase não configurado (supabase-config.js)');
+        var ext = (file.name.split('.').pop() || 'mp3').toLowerCase();
+        var safe = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+        var path = 'radio/' + safe;
+        var { data, error } = await client.storage.from('media').upload(path, file, {
+            cacheControl: '3600',
+            upsert: false,
+            contentType: file.type || 'audio/mpeg'
+        });
+        if (error) throw error;
+        var { data: pub } = client.storage.from('media').getPublicUrl(path);
+        if (!pub || !pub.publicUrl) throw new Error('Não foi possível obter URL pública');
+        return pub.publicUrl;
+    }
 
     function renderPlaylist() {
         var box = document.getElementById('listaMusicas');
@@ -243,30 +322,69 @@
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
-    document.getElementById('formAdd').addEventListener('submit', function (e) {
+    document.getElementById('formAdd').addEventListener('submit', async function (e) {
         e.preventDefault();
         var titulo = document.getElementById('titulo').value.trim();
         var artista = document.getElementById('artista').value.trim();
         var url = document.getElementById('url').value.trim();
-        if (!titulo || !url) return;
+        var tipo = tipoUrl.value;
+        var msg = document.getElementById('msgPlaylist');
+
+        if (!titulo) return;
+
+        if (tipo === 'upload') {
+            var f = fileAudio && fileAudio.files && fileAudio.files[0];
+            if (!f) {
+                if (msgUpload) msgUpload.textContent = 'Escolha um arquivo de áudio.';
+                return;
+            }
+            if (msgUpload) msgUpload.textContent = 'Enviando para o Supabase…';
+            if (msg) msg.textContent = 'Enviando áudio…';
+            try {
+                url = await uploadMp3ParaSupabase(f);
+                if (msgUpload) msgUpload.textContent = 'Enviado: ' + url;
+            } catch (err) {
+                console.error(err);
+                var det = (err && (err.message || err.error || err.statusCode)) || String(err);
+                if (msgUpload) msgUpload.textContent = 'Falha no envio: ' + det + ' (confira políticas de INSERT no bucket media)';
+                if (msg) msg.textContent = 'Upload falhou.';
+                return;
+            }
+        } else {
+            if (!url) return;
+            url = migrarUrlParaSupabaseAtual(url);
+        }
+
         lista.push({ titulo: titulo, artista: artista || '—', url: url });
         document.getElementById('formAdd').reset();
-        tipoUrl.dispatchEvent(new Event('change'));
+        tipoUrl.value = 'upload';
+        atualizarCamposTipo();
         renderPlaylist();
-        document.getElementById('msgPlaylist').textContent = 'Adicionada (lembre de salvar).';
+        if (msg) msg.textContent = 'Adicionada (lembre de salvar).';
     });
 
     function salvarPlaylistLocalENuvem() {
+        migrarListaUrls();
         localStorage.setItem(KEY_PL, JSON.stringify(lista));
         var msg = document.getElementById('msgPlaylist');
         msg.textContent = 'Salva neste aparelho…';
         salvarMidiaNuvem().then(function () {
-            msg.textContent = 'Playlist salva' + (nuvemOk() ? ' (nuvem + local).' : ' (local). Atualize o site (F5).');
+            msg.textContent = 'Playlist salva' + (nuvemOk() ? ' (nuvem + local + URLs Supabase atual).' : ' (local). Atualize o site (F5).');
+            renderPlaylist();
         }).catch(function () {
             msg.textContent = 'Salva local. Nuvem indisponível no momento.';
         });
     }
     document.getElementById('btnSalvarPlaylist').addEventListener('click', salvarPlaylistLocalENuvem);
+
+    document.getElementById('btnMigrarUrls').addEventListener('click', function () {
+        var n = migrarListaUrls();
+        renderPlaylist();
+        var msg = document.getElementById('msgPlaylist');
+        msg.textContent = n
+            ? (n + ' URL(s) apontando para o Supabase atual. Clique em Salvar playlist.')
+            : 'Nenhuma URL antiga encontrada (já estão no host atual ou são YouTube).';
+    });
 
     /* ——— Banner ——— */
     var banners = { itens: [], ativoId: null };

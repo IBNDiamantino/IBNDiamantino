@@ -1,7 +1,7 @@
 /* IBN Diamantino — Service Worker + Push + Badge
-   v4-20261121 — corrige cache da API do YouTube (não cachear googleapis/ytimg)
+   v5-20261228 — não intercepta áudio/MP3/Supabase Storage (corrige player para todos)
 */
-const CACHE_NAME = 'ibn-v4-20261121';
+const CACHE_NAME = 'ibn-v5-20261228';
 const PRECACHE = [
   './icon-192.png',
   './icon-512.png',
@@ -53,15 +53,23 @@ self.addEventListener('fetch', event => {
 
   const url = new URL(req.url);
 
-  // NUNCA cachear API do YouTube / Google / thumbnails do YouTube
-  // (era isso que deixava a lista de vídeos congelada no PWA)
-  if (
+  // NUNCA cachear / interceptar: YouTube, Google, e QUALQUER áudio/mídia externa
+  // (era isso que quebrava o download dos MP3 no player da home)
+  const isAudioExt = /\.(mp3|m4a|aac|ogg|wav|flac|webm)(\?|$)/i.test(url.pathname);
+  const isSupabaseStorage = url.hostname.includes('supabase.co') && url.pathname.includes('/storage/');
+  const isMediaHost =
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('youtube.com') ||
     url.hostname.includes('ytimg.com') ||
     url.hostname.includes('ggpht.com') ||
-    url.hostname.includes('googleusercontent.com')
-  ) {
+    url.hostname.includes('googleusercontent.com') ||
+    url.hostname.includes('supabase.co') ||
+    url.hostname.includes('r2.dev') ||
+    url.hostname.includes('cloudflarestorage.com') ||
+    url.hostname.includes('firebasestorage');
+
+  if (isAudioExt || isSupabaseStorage || isMediaHost) {
+    // Rede pura — sem passar pelo cache do SW
     event.respondWith(fetch(req));
     return;
   }
@@ -82,13 +90,19 @@ self.addEventListener('fetch', event => {
   }
 
   // Demais recursos do próprio site (imagens, fontes etc.) → cache-first
-  event.respondWith(
-    caches.match(req).then(cached => cached || fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
-      return res;
-    }).catch(() => cached))
-  );
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.match(req).then(cached => cached || fetch(req).then(res => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(req, copy)).catch(() => {});
+        return res;
+      }).catch(() => cached))
+    );
+    return;
+  }
+
+  // Qualquer outra origem: só rede
+  event.respondWith(fetch(req));
 });
 
 function parsePushPayload(event) {
