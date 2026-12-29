@@ -147,6 +147,28 @@
                 </div>
             </section>
 
+            <!-- Diagnóstico Master — só Gestor Master / Admin Master (não altera funções do site) -->
+            <section id="cardDiagnosticoMaster" class="hidden bg-white p-6 rounded-xl shadow border-2 border-indigo-300">
+                <h2 class="text-xl font-bold text-primary mb-1">🔧 Diagnóstico do sistema</h2>
+                <p class="text-sm text-gray-600 mb-3">
+                    Visível <strong>somente</strong> para Gestor Master e Admin Master.
+                    Não altera dados do site — só testa se Firebase, Supabase, R2 e playlist respondem.
+                </p>
+                <div class="flex flex-wrap gap-2 mb-3">
+                    <button type="button" id="btnDiagRodarTudo" class="bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-indigo-800">
+                        ⚡ Testar Firebase + Supabase + R2
+                    </button>
+                    <button type="button" id="btnDiagPlaylist" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-amber-700">
+                        🎵 Testar links da playlist
+                    </button>
+                </div>
+                <div id="diagResultados" class="space-y-2 text-sm font-mono bg-slate-50 border rounded-xl p-3 min-h-[4rem] text-slate-800">
+                    <p class="text-gray-400 font-sans">Clique em testar para ver o status de cada serviço.</p>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Última verificação neste aparelho: <span id="diagQuando">—</span></p>
+            </section>
+
+
             <!-- Link de convite para WhatsApp / redes -->
             <section class="bg-white p-6 rounded-xl shadow border-2 border-green-200">
                 <h2 class="text-xl font-bold text-primary mb-2"><i class="fa fa-whatsapp text-green-600"></i> Link de convite (inscrição)</h2>
@@ -454,6 +476,7 @@
     <script src="eventos-supabase.js"></script>
     <script src="nuvem.js"></script>
     <script src="conta.js"></script>
+    <script src="playlist-data.js"></script>
     <script src="notificacoes-gestao.js"></script>
     <script src="push-notify.js"></script>
     <script>
@@ -2858,7 +2881,216 @@
                         String(p.texto).replace(/</g, '&lt;') + '</label><div class="line"></div><div class="line"></div></div>';
                 }).join('') +
                 '<p style="font-size:11px;color:#666;margin-top:24px">(*) campo obrigatório · Respostas também podem ser enviadas pelo site (área do membro / inscrição online).</p>' +
-                '</body></html>';
+                '</body>
+<script>
+(function () {
+  function el(id) { return document.getElementById(id); }
+  function linha(ok, titulo, detalhe) {
+    var cor = ok === true ? 'text-emerald-700' : (ok === false ? 'text-red-700' : 'text-amber-700');
+    var ico = ok === true ? '✅' : (ok === false ? '❌' : '⚠️');
+    return '<div class="' + cor + '"><span class="font-bold">' + ico + ' ' + titulo + '</span> — <span class="font-sans">' + (detalhe || '') + '</span></div>';
+  }
+  function podeVerDiagnostico() {
+    var u = null;
+    try { u = typeof getUsuarioLogado === 'function' ? getUsuarioLogado() : null; } catch (e) {}
+    if (!u) return false;
+    try {
+      if (typeof ehContaMasterSistema === 'function' && ehContaMasterSistema(u)) return true;
+    } catch (e2) {}
+    try {
+      if (typeof isGestorMaster === 'function' && isGestorMaster(u)) return true;
+    } catch (e3) {}
+    var id = String(u.id || '').toLowerCase();
+    var em = String(u.email || '').toLowerCase();
+    return id === 'gestor-master' || id === 'admin-master'
+      || em === 'gestor@ibndiamantino.com.br' || em === 'admin@ibndiamantino.com.br';
+  }
+
+  function testarFirebase() {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.apps || !firebase.apps.length) {
+          if (typeof FIREBASE_CONFIG !== 'undefined' && typeof firebase !== 'undefined') {
+            try { firebase.initializeApp(FIREBASE_CONFIG); } catch (eInit) {}
+          }
+        }
+        if (typeof firebase === 'undefined' || !firebase.firestore) {
+          resolve({ ok: false, msg: 'SDK Firebase não carregado nesta página' });
+          return;
+        }
+        var db = firebase.firestore();
+        var t0 = Date.now();
+        db.collection('config').doc('site_midia').get()
+          .then(function (snap) {
+            var ms = Date.now() - t0;
+            if (snap.exists) {
+              var d = snap.data() || {};
+              var nPl = (d.playlist && d.playlist.length) || 0;
+              resolve({ ok: true, msg: 'Firestore OK (' + ms + ' ms). site_midia: playlist=' + nPl + ' itens' });
+            } else {
+              resolve({ ok: true, msg: 'Firestore OK (' + ms + ' ms). Doc config/site_midia ainda não existe (normal se nunca salvou mídia).' });
+            }
+          })
+          .catch(function (err) {
+            resolve({ ok: false, msg: 'Firestore erro: ' + (err && err.message ? err.message : String(err)) });
+          });
+      } catch (e) {
+        resolve({ ok: false, msg: String(e && e.message || e) });
+      }
+    });
+  }
+
+  function testarSupabase() {
+    return new Promise(function (resolve) {
+      try {
+        var url = (typeof SUPABASE_URL !== 'undefined' && SUPABASE_URL) ? SUPABASE_URL : '';
+        var key = (typeof SUPABASE_ANON_KEY !== 'undefined' && SUPABASE_ANON_KEY) ? SUPABASE_ANON_KEY : '';
+        if (!url || !key) {
+          resolve({ ok: false, msg: 'SUPABASE_URL / KEY ausentes (supabase-config.js)' });
+          return;
+        }
+        var t0 = Date.now();
+        fetch(url.replace(/\/$/, '') + '/rest/v1/eventos?select=id&limit=1', {
+          method: 'GET',
+          headers: {
+            'apikey': key,
+            'Authorization': 'Bearer ' + key,
+            'Accept': 'application/json'
+          }
+        }).then(function (r) {
+          var ms = Date.now() - t0;
+          if (r.ok) {
+            return r.json().then(function (data) {
+              resolve({ ok: true, msg: 'Supabase OK (' + ms + ' ms). Tabela eventos acessível.' });
+            });
+          }
+          resolve({ ok: false, msg: 'Supabase HTTP ' + r.status + ' (' + ms + ' ms). Confira projeto Active e RLS.' });
+        }).catch(function (err) {
+          resolve({ ok: false, msg: 'Supabase rede: ' + (err && err.message ? err.message : String(err)) });
+        });
+      } catch (e) {
+        resolve({ ok: false, msg: String(e && e.message || e) });
+      }
+    });
+  }
+
+  function testarR2() {
+    return new Promise(function (resolve) {
+      try {
+        var base = (typeof R2_CONFIG !== 'undefined' && R2_CONFIG && R2_CONFIG.publicBase)
+          ? String(R2_CONFIG.publicBase).replace(/\/$/, '')
+          : 'https://pub-0f1d5e64aade4cd18ab9635ae2e515af.r2.dev';
+        var t0 = Date.now();
+        // HEAD/GET na raiz costuma 404 mesmo com bucket ok — 404/403 ainda prova que o host R2 responde
+        fetch(base + '/', { method: 'GET', mode: 'cors', cache: 'no-store' })
+          .then(function (r) {
+            var ms = Date.now() - t0;
+            if (r.status === 200 || r.status === 404 || r.status === 403) {
+              resolve({ ok: true, msg: 'R2 host responde HTTP ' + r.status + ' (' + ms + ' ms). Base: ' + base });
+            } else {
+              resolve({ ok: false, msg: 'R2 HTTP ' + r.status + ' (' + ms + ' ms)' });
+            }
+          })
+          .catch(function (err) {
+            // CORS pode bloquear leitura do body, mas falha total = host/rede
+            resolve({ ok: false, msg: 'R2 falhou (rede/CORS): ' + (err && err.message ? err.message : String(err)) });
+          });
+      } catch (e) {
+        resolve({ ok: false, msg: String(e && e.message || e) });
+      }
+    });
+  }
+
+  function testarPlaylistLinks() {
+    return new Promise(function (resolve) {
+      var lista = [];
+      try {
+        var salvo = localStorage.getItem('playlistLouvores');
+        if (salvo) {
+          var arr = JSON.parse(salvo);
+          if (Array.isArray(arr) && arr.length) lista = arr;
+        }
+      } catch (e) {}
+      if (!lista.length && typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO)) {
+        lista = IBN_PLAYLIST_PADRAO;
+      }
+      if (!lista.length) {
+        resolve({ ok: null, msg: 'Nenhuma playlist no local nem em playlist-data.js' });
+        return;
+      }
+      var amostras = lista.slice(0, 5);
+      var testes = amostras.map(function (m) {
+        var u = m && m.url ? String(m.url) : '';
+        if (!u) return Promise.resolve({ titulo: m.titulo || '?', ok: false, detail: 'sem URL' });
+        if (/youtube\.com|youtu\.be/i.test(u)) {
+          return Promise.resolve({ titulo: m.titulo || '?', ok: true, detail: 'YouTube (não é arquivo local)' });
+        }
+        return fetch(u, { method: 'HEAD', mode: 'cors', cache: 'no-store' })
+          .then(function (r) {
+            return { titulo: m.titulo || '?', ok: r.ok, detail: 'HTTP ' + r.status };
+          })
+          .catch(function (err) {
+            // tenta GET parcial se HEAD falhar por CORS
+            return fetch(u, { method: 'GET', mode: 'cors', cache: 'no-store' })
+              .then(function (r2) {
+                return { titulo: m.titulo || '?', ok: r2.ok, detail: 'GET HTTP ' + r2.status };
+              })
+              .catch(function () {
+                return { titulo: m.titulo || '?', ok: false, detail: 'falha de rede/DNS (host morto ou bloqueado)' };
+              });
+          });
+      });
+      Promise.all(testes).then(function (res) {
+        var okN = res.filter(function (x) { return x.ok; }).length;
+        var linhas = res.map(function (x) {
+          return (x.ok ? '✓' : '✗') + ' ' + x.titulo + ' — ' + x.detail;
+        }).join('<br>');
+        resolve({
+          ok: okN > 0 ? (okN === res.length) : false,
+          msg: 'Amostra ' + okN + '/' + res.length + ' ok (de ' + lista.length + ' no repertório).<br>' + linhas
+        });
+      });
+    });
+  }
+
+  function rodarTudo() {
+    var box = el('diagResultados');
+    if (!box) return;
+    box.innerHTML = '<p class="text-gray-500 font-sans">Testando…</p>';
+    Promise.all([testarFirebase(), testarSupabase(), testarR2()]).then(function (rs) {
+      var html = '';
+      html += linha(rs[0].ok, 'Firebase / Firestore', rs[0].msg);
+      html += linha(rs[1].ok, 'Supabase', rs[1].msg);
+      html += linha(rs[2].ok, 'Cloudflare R2', rs[2].msg);
+      box.innerHTML = html;
+      if (el('diagQuando')) el('diagQuando').textContent = new Date().toLocaleString('pt-BR');
+    });
+  }
+
+  function rodarPlaylist() {
+    var box = el('diagResultados');
+    if (!box) return;
+    box.innerHTML = '<p class="text-gray-500 font-sans">Testando links da playlist…</p>';
+    testarPlaylistLinks().then(function (r) {
+      box.innerHTML = linha(r.ok, 'Playlist (amostra)', r.msg);
+      if (el('diagQuando')) el('diagQuando').textContent = new Date().toLocaleString('pt-BR');
+    });
+  }
+
+  function boot() {
+    if (!podeVerDiagnostico()) return;
+    var card = el('cardDiagnosticoMaster');
+    if (card) card.classList.remove('hidden');
+    if (el('btnDiagRodarTudo')) el('btnDiagRodarTudo').onclick = rodarTudo;
+    if (el('btnDiagPlaylist')) el('btnDiagPlaylist').onclick = rodarPlaylist;
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 400); });
+  else setTimeout(boot, 400);
+})();
+</script>
+
+</html>';
             var w = window.open('', '_blank', 'noopener,noreferrer,width=800,height=900');
             if (!w) { alert('Permita pop-ups para imprimir.'); return; }
             w.document.write(html);
