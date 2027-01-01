@@ -161,7 +161,18 @@
                     <button type="button" id="btnDiagPlaylist" class="bg-amber-600 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-amber-700">
                         🎵 Testar links da playlist
                     </button>
+                    <button type="button" id="btnDiagBackupPlaylist" class="bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-emerald-800">
+                        💾 Baixar backup (JSON)
+                    </button>
+                    <button type="button" id="btnDriveConectar" class="bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-800">
+                        🔗 Conectar Google Drive
+                    </button>
+                    <button type="button" id="btnDriveEnviar" class="bg-blue-900 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-950">
+                        ☁️ Enviar backup ao Drive
+                    </button>
                 </div>
+                <p id="driveStatus" class="text-xs text-gray-600 mb-1">Drive: nao conectado. Conta alvo: <strong>ibndiamantino77@gmail.com</strong>.</p>
+                <p class="text-xs text-gray-500 mb-2">Envio ao Drive exige Client ID do Google (uma vez). Sem isso, use baixar JSON.</p>
                 <div id="diagResultados" class="space-y-2 text-sm font-mono bg-slate-50 border rounded-xl p-3 min-h-[4rem] text-slate-800">
                     <p class="text-gray-400 font-sans">Clique em testar para ver o status de cada serviço.</p>
                 </div>
@@ -471,6 +482,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-messaging-compat.js"></script>
     <script src="firebase-config.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
         <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js"></script>
     <script src="eventos-supabase.js"></script>
@@ -3159,12 +3171,255 @@
       if (el('diagQuando')) el('diagQuando').textContent = new Date().toLocaleString('pt-BR');
     });
   }
+  
+  // --- Google Drive backup (Master) ---
+  var GOOGLE_DRIVE_CLIENT_ID = window.IBN_GOOGLE_DRIVE_CLIENT_ID || '';
+  var DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+  var DRIVE_TOKEN_KEY = 'ibn_drive_access_token';
+  var DRIVE_TOKEN_EXP_KEY = 'ibn_drive_token_exp';
+
+  function driveTokenValido() {
+    try {
+      var tok = localStorage.getItem(DRIVE_TOKEN_KEY) || '';
+      var exp = parseInt(localStorage.getItem(DRIVE_TOKEN_EXP_KEY) || '0', 10);
+      return !!(tok && exp && Date.now() < exp - 60000);
+    } catch (e) { return false; }
+  }
+  function driveGetToken() {
+    return driveTokenValido() ? (localStorage.getItem(DRIVE_TOKEN_KEY) || '') : '';
+  }
+  function driveSetToken(accessToken, expiresInSec) {
+    try {
+      localStorage.setItem(DRIVE_TOKEN_KEY, accessToken || '');
+      var exp = Date.now() + (Math.max(60, parseInt(expiresInSec || 3600, 10)) * 1000);
+      localStorage.setItem(DRIVE_TOKEN_EXP_KEY, String(exp));
+    } catch (e) {}
+  }
+  function driveClearToken() {
+    try {
+      localStorage.removeItem(DRIVE_TOKEN_KEY);
+      localStorage.removeItem(DRIVE_TOKEN_EXP_KEY);
+    } catch (e) {}
+  }
+  function atualizarDriveStatus(extra) {
+    var st = el('driveStatus');
+    if (!st) return;
+    if (!GOOGLE_DRIVE_CLIENT_ID) {
+      st.innerHTML = 'Drive: <strong>Client ID nao configurado</strong>. Veja o passo a passo (Google Cloud) e cole em firebase-config.js.';
+      return;
+    }
+    if (driveTokenValido()) {
+      st.innerHTML = 'Drive: <span class="text-emerald-700 font-bold">conectado neste aparelho</span>. Conta: <strong>ibndiamantino77@gmail.com</strong>.' + (extra ? ' ' + extra : '');
+    } else {
+      st.innerHTML = 'Drive: nao conectado. Clique em <strong>Conectar Google Drive</strong> com <strong>ibndiamantino77@gmail.com</strong>.' + (extra ? ' ' + extra : '');
+    }
+  }
+  function conectarGoogleDrive() {
+    if (!GOOGLE_DRIVE_CLIENT_ID) {
+      alert('Configure o Client ID do Google primeiro (firebase-config.js).\n\nGoogle Cloud → Drive API → OAuth Client Web\nOrigens: https://ibndiamantino.com.br');
+      atualizarDriveStatus();
+      return;
+    }
+    if (typeof google === 'undefined' || !google.accounts || !google.accounts.oauth2) {
+      alert('Biblioteca Google ainda nao carregou. Espere 2 segundos e tente de novo.');
+      return;
+    }
+    var client = google.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_DRIVE_CLIENT_ID,
+      scope: DRIVE_SCOPE,
+      prompt: 'consent',
+      callback: function (resp) {
+        if (resp && resp.error) {
+          alert('Google Drive: ' + (resp.error_description || resp.error));
+          driveClearToken();
+          atualizarDriveStatus();
+          return;
+        }
+        if (resp && resp.access_token) {
+          driveSetToken(resp.access_token, resp.expires_in || 3600);
+          atualizarDriveStatus('Pronto para enviar.');
+          var box = el('diagResultados');
+          if (box) box.innerHTML = '<div class="text-emerald-700 font-bold">✅ Google Drive conectado.</div><div class="font-sans text-gray-600">Agora clique em Enviar backup ao Drive.</div>';
+        }
+      }
+    });
+    client.requestAccessToken();
+  }
+  function obterPlaylistParaBackup() {
+    return new Promise(function (resolve) {
+      function localFallback() {
+        try {
+          var local = JSON.parse(localStorage.getItem('playlistLouvores') || '[]');
+          if (local.length) return resolve({ lista: local, origem: 'localStorage' });
+        } catch (e) {}
+        if (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && IBN_PLAYLIST_PADRAO.length) {
+          return resolve({ lista: IBN_PLAYLIST_PADRAO, origem: 'playlist-data.js' });
+        }
+        resolve({ lista: [], origem: '' });
+      }
+      try {
+        if (typeof firebase !== 'undefined' && firebase.firestore) {
+          firebase.firestore().collection('config').doc('site_midia').get().then(function (snap) {
+            if (snap.exists) {
+              var d = snap.data() || {};
+              if (Array.isArray(d.playlist) && d.playlist.length) {
+                resolve({ lista: d.playlist, origem: 'Firebase' });
+                return;
+              }
+            }
+            localFallback();
+          }).catch(localFallback);
+          return;
+        }
+      } catch (e) {}
+      localFallback();
+    });
+  }
+  function enviarBackupAoDrive() {
+    var token = driveGetToken();
+    if (!token) {
+      alert('Conecte o Google Drive primeiro com ibndiamantino77@gmail.com.');
+      return;
+    }
+    var box = el('diagResultados');
+    if (box) box.innerHTML = '<p class="text-gray-500 font-sans">Enviando backup ao Drive…</p>';
+    obterPlaylistParaBackup().then(function (pack) {
+      if (!pack.lista.length) {
+        alert('Playlist vazia — nada para enviar.');
+        return;
+      }
+      var payload = {
+        tipo: 'ibn-playlist-backup',
+        versao: 1,
+        exportadoEm: new Date().toISOString(),
+        origem: pack.origem,
+        quantidade: pack.lista.length,
+        playlist: pack.lista
+      };
+      var nome = 'ibn-playlist-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      var meta = { name: nome, mimeType: 'application/json' };
+      var boundary = 'ibn_boundary_' + Date.now();
+      var crlf = '\r\n';
+      var body =
+        '--' + boundary + crlf +
+        'Content-Type: application/json; charset=UTF-8' + crlf + crlf +
+        JSON.stringify(meta) + crlf +
+        '--' + boundary + crlf +
+        'Content-Type: application/json' + crlf + crlf +
+        JSON.stringify(payload, null, 2) + crlf +
+        '--' + boundary + '--';
+      fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+        method: 'POST',
+        headers: {
+          'Authorization': 'Bearer ' + token,
+          'Content-Type': 'multipart/related; boundary=' + boundary
+        },
+        body: body
+      }).then(function (r) {
+        return r.json().then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
+      }).then(function (res) {
+        if (res.ok && res.data && res.data.id) {
+          var link = 'https://drive.google.com/file/d/' + res.data.id + '/view';
+          if (box) {
+            box.innerHTML = '<div class="text-emerald-700"><span class="font-bold">✅ Backup enviado ao Google Drive</span> — <span class="font-sans">' +
+              pack.lista.length + ' musicas. <a class="underline" target="_blank" rel="noopener" href="' + link + '">Abrir no Drive</a></span></div>';
+          }
+          atualizarDriveStatus('Ultimo envio OK.');
+        } else {
+          var errMsg = (res.data && res.data.error && res.data.error.message) || ('HTTP ' + res.status);
+          if (res.status === 401 || res.status === 403) {
+            driveClearToken();
+            errMsg += ' — conecte o Drive de novo.';
+          }
+          if (box) box.innerHTML = '<div class="text-red-700 font-bold">❌ Falha: ' + errMsg + '</div>';
+          atualizarDriveStatus();
+        }
+        if (el('diagQuando')) el('diagQuando').textContent = new Date().toLocaleString('pt-BR');
+      }).catch(function (err) {
+        if (box) box.innerHTML = '<div class="text-red-700">❌ ' + (err && err.message ? err.message : String(err)) + '</div>';
+      });
+    });
+  }
+
+  function baixarBackupPlaylist() {
+    function dispara(lista, origem) {
+      if (!lista || !lista.length) {
+        alert('Nenhuma playlist encontrada para backup.');
+        return;
+      }
+      var payload = {
+        tipo: 'ibn-playlist-backup',
+        versao: 1,
+        exportadoEm: new Date().toISOString(),
+        origem: origem || '',
+        quantidade: lista.length,
+        playlist: lista
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      var a = document.createElement('a');
+      var nome = 'ibn-playlist-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+      a.href = URL.createObjectURL(blob);
+      a.download = nome;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+      var box = el('diagResultados');
+      if (box) {
+        box.innerHTML = '<div class="text-emerald-700"><span class="font-bold">✅ Backup gerado</span> — <span class="font-sans">' + lista.length + ' músicas (' + origem + '). Arquivo: ' + nome + '. Envie este arquivo para o Google Drive da igreja.</span></div>';
+      }
+      if (el('diagQuando')) el('diagQuando').textContent = new Date().toLocaleString('pt-BR');
+    }
+    // Prefer Firebase (fonte da verdade entre aparelhos)
+    try {
+      if (typeof firebase !== 'undefined' && firebase.firestore) {
+        firebase.firestore().collection('config').doc('site_midia').get().then(function (snap) {
+          var lista = null;
+          if (snap.exists) {
+            var d = snap.data() || {};
+            if (Array.isArray(d.playlist) && d.playlist.length) lista = d.playlist;
+          }
+          if (lista && lista.length) {
+            dispara(lista, 'Firebase config/site_midia');
+            return;
+          }
+          // fallback local
+          try {
+            var local = JSON.parse(localStorage.getItem('playlistLouvores') || '[]');
+            if (local.length) { dispara(local, 'localStorage deste aparelho'); return; }
+          } catch (e2) {}
+          if (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && IBN_PLAYLIST_PADRAO.length) {
+            dispara(IBN_PLAYLIST_PADRAO, 'playlist-data.js');
+            return;
+          }
+          alert('Playlist vazia na nuvem e neste aparelho.');
+        }).catch(function () {
+          try {
+            var local2 = JSON.parse(localStorage.getItem('playlistLouvores') || '[]');
+            if (local2.length) dispara(local2, 'localStorage (nuvem falhou)');
+            else alert('Não foi possível ler a playlist na nuvem nem local.');
+          } catch (e3) { alert('Falha ao gerar backup.'); }
+        });
+        return;
+      }
+    } catch (e) {}
+    try {
+      var local3 = JSON.parse(localStorage.getItem('playlistLouvores') || '[]');
+      if (local3.length) dispara(local3, 'localStorage');
+      else if (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && IBN_PLAYLIST_PADRAO.length) dispara(IBN_PLAYLIST_PADRAO, 'playlist-data.js');
+      else alert('Playlist vazia.');
+    } catch (e4) { alert('Falha ao gerar backup.'); }
+  }
+
   function boot() {
     if (!podeVerDiagnostico()) return;
     var card = el('cardDiagnosticoMaster');
     if (card) card.classList.remove('hidden');
     if (el('btnDiagRodarTudo')) el('btnDiagRodarTudo').onclick = rodarTudo;
     if (el('btnDiagPlaylist')) el('btnDiagPlaylist').onclick = rodarPlaylist;
+    if (el('btnDiagBackupPlaylist')) el('btnDiagBackupPlaylist').onclick = baixarBackupPlaylist;
+    if (el('btnDriveConectar')) el('btnDriveConectar').onclick = conectarGoogleDrive;
+    if (el('btnDriveEnviar')) el('btnDriveEnviar').onclick = enviarBackupAoDrive;
+    atualizarDriveStatus();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 400); });
   else setTimeout(boot, 400);

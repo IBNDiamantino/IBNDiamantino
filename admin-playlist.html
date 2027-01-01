@@ -80,6 +80,8 @@
                     <span id="msgPlaylist" class="text-xs text-gray-500 self-center"></span>
                 </div>
                 <p class="text-xs text-gray-500 mt-2">Áudios ficam no bucket <code>media/radio</code> do Supabase. A lista (títulos/URLs) continua no Firebase para todos os aparelhos.</p>
+                <p class="text-xs text-gray-500 mt-2">Ao <strong>Salvar playlist</strong>, a lista sobe para o <strong>Firebase</strong> e fica disponível em todos os aparelhos. O Master pode baixar um backup JSON no Painel → Diagnóstico.</p>
+
             </section>
 
             <!-- BANNER -->
@@ -369,7 +371,7 @@
         var msg = document.getElementById('msgPlaylist');
         msg.textContent = 'Salva neste aparelho…';
         salvarMidiaNuvem().then(function () {
-            msg.textContent = 'Playlist salva' + (nuvemOk() ? ' (nuvem + local + URLs Supabase atual).' : ' (local). Atualize o site (F5).');
+            msg.textContent = 'Playlist salva' + (nuvemOk() ? ' (nuvem + local). Lista disponível em todos os aparelhos após F5.' : ' (local). Atualize o site (F5).');
             renderPlaylist();
         }).catch(function () {
             msg.textContent = 'Salva local. Nuvem indisponível no momento.';

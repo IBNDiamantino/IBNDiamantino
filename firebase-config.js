@@ -29,3 +29,7 @@ const R2_CONFIG = {
     publicBase: 'https://pub-0f1d5e64aade4cd18ab9635ae2e515af.r2.dev',
     endpoint: 'https://8564cf6532488ef0f60f172f6888c3b4.r2.cloudflarestorage.com'
 };
+
+
+// Google Drive backup (Master) — só Client ID no front (NUNCA a chave secreta)
+var IBN_GOOGLE_DRIVE_CLIENT_ID = '877820750798-q3v9sp8476ktisvkskiu8io79rc990ck.apps.googleusercontent.com';
