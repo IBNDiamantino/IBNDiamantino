@@ -113,6 +113,24 @@
                     if (!snap.exists) return;
                     var d = snap.data() || {};
                     if (!Array.isArray(d.playlist) || d.playlist.length < 3) return;
+                    var yt = 0, supa = 0;
+                    d.playlist.forEach(function (m) {
+                        var u = (m && m.url) || '';
+                        if (/youtube\.com|youtu\.be/i.test(u)) yt++;
+                        if (/supabase\.co\/storage/i.test(u)) supa++;
+                    });
+                    var padraoTemYt = false;
+                    try {
+                        if (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO)) {
+                            padraoTemYt = IBN_PLAYLIST_PADRAO.some(function (m) {
+                                return /youtube\.com|youtu\.be/i.test((m && m.url) || '');
+                            });
+                        }
+                    } catch (e0) {}
+                    if (supa > d.playlist.length * 0.7 && yt < 3 && padraoTemYt) {
+                        console.warn('[IBN] Nuvem com URLs Supabase quebradas — mantendo YouTube local.');
+                        return;
+                    }
                     REPERTORIO = d.playlist;
                     try { localStorage.setItem('playlistLouvores', JSON.stringify(REPERTORIO)); } catch (eLs) {}
                     if (typeof player !== 'undefined' && player && !player._tocandoAgora) {
@@ -128,20 +146,106 @@
 
 
         // ==================================================
-        // 🎵 SISTEMA DE REPRODUÇÃO
+        // 🎵 SISTEMA DE REPRODUÇÃO (YouTube + áudio)
         // ==================================================
+        function ibnExtrairYoutubeId(url) {
+            if (!url || typeof url !== 'string') return null;
+            var m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : null;
+        }
+
+        var _ytApiReady = false;
+        var _ytApiCallbacks = [];
+        function ibnGarantirYtApi(cb) {
+            if (_ytApiReady && window.YT && window.YT.Player) { cb(); return; }
+            _ytApiCallbacks.push(cb);
+            if (window._ibnYtLoading) return;
+            window._ibnYtLoading = true;
+            var prev = window.onYouTubeIframeAPIReady;
+            window.onYouTubeIframeAPIReady = function () {
+                _ytApiReady = true;
+                if (typeof prev === 'function') try { prev(); } catch (e) {}
+                _ytApiCallbacks.splice(0).forEach(function (fn) { try { fn(); } catch (e2) {} });
+            };
+            if (!document.getElementById('ibn-yt-api')) {
+                var tag = document.createElement('script');
+                tag.id = 'ibn-yt-api';
+                tag.src = 'https://www.youtube.com/iframe_api';
+                document.head.appendChild(tag);
+            }
+            if (window.YT && window.YT.Player) window.onYouTubeIframeAPIReady();
+        }
+
         const player = {
             lista: [],
             indice: -1,
-            audio: (function () {
+            audio: null,
+            ytPlayer: null,
+            ytReady: false,
+            modo: 'audio',
+            ytVideoIdAtual: null,
+            _tocandoAgora: false,
+            volumeAtual: 0.7,
+            tentativasErro: 0,
+
+            criarAudio() {
                 var a = new Audio();
                 a.preload = 'metadata';
                 a.setAttribute('playsinline', 'true');
                 a.setAttribute('webkit-playsinline', 'true');
                 a.crossOrigin = 'anonymous';
+                a.addEventListener('ended', () => this.proxima());
+                a.addEventListener('playing', () => { this._tocandoAgora = true; this.atualizarBotao(true); });
+                a.addEventListener('pause', () => { if (!this._tocandoAgora) this.atualizarBotao(false); });
+                a.addEventListener('error', () => {
+                    this.tentativasErro++;
+                    if (this.tentativasErro <= 8) this.proxima();
+                });
                 return a;
-            })(),
-            _tocandoAgora: false,
+            },
+
+            garantirAudio() {
+                if (!this.audio) this.audio = this.criarAudio();
+            },
+
+            garantirYtContainer() {
+                if (document.getElementById('ibn-yt-player')) return;
+                var div = document.createElement('div');
+                div.id = 'ibn-yt-player';
+                div.style.cssText = 'position:fixed;width:1px;height:1px;bottom:0;left:0;opacity:0.01;pointer-events:none;z-index:-1;overflow:hidden;';
+                document.body.appendChild(div);
+            },
+
+            garantirYtPlayer(cb) {
+                var self = this;
+                this.garantirYtContainer();
+                if (this.ytPlayer && this.ytReady) { if (cb) cb(); return; }
+                ibnGarantirYtApi(function () {
+                    if (self.ytPlayer) { if (cb) cb(); return; }
+                    try {
+                        self.ytPlayer = new YT.Player('ibn-yt-player', {
+                            height: '1', width: '1',
+                            playerVars: { autoplay: 0, controls: 0, disablekb: 1, fs: 0, modestbranding: 1, rel: 0, playsinline: 1, origin: window.location.origin },
+                            events: {
+                                onReady: function () {
+                                    self.ytReady = true;
+                                    try { self.ytPlayer.setVolume(Math.round(self.volumeAtual * 100)); } catch (e) {}
+                                    if (cb) cb();
+                                },
+                                onStateChange: function (ev) {
+                                    if (ev.data === 0) self.proxima();
+                                    if (ev.data === 1) { self.tentativasErro = 0; self._tocandoAgora = true; self.atualizarBotao(true); }
+                                    if (ev.data === 2 && !self._tocandoAgora) self.atualizarBotao(false);
+                                },
+                                onError: function () {
+                                    self.tentativasErro++;
+                                    if (self.tentativasErro <= 8) self.proxima();
+                                }
+                            }
+                        });
+                    } catch (err) { console.warn(err); if (cb) cb(); }
+                });
+            },
 
             embaralhar(arr) {
                 const a = [...arr];
@@ -153,9 +257,18 @@
             },
 
             iniciar() {
+                this.garantirAudio();
                 this.lista = this.embaralhar(REPERTORIO);
                 this.indice = 0;
-                this.tocar();
+                if (this.lista.length) {
+                    const m = this.lista[0];
+                    document.getElementById('nomeMusica').textContent = m.titulo + ' — ' + m.artista;
+                }
+            },
+
+            pausarTudo() {
+                try { if (this.audio) this.audio.pause(); } catch (e) {}
+                try { if (this.ytPlayer && this.ytReady) this.ytPlayer.pauseVideo(); } catch (e2) {}
             },
 
             tocar() {
@@ -163,43 +276,87 @@
                     this.lista = this.embaralhar(REPERTORIO);
                     this.indice = 0;
                 }
+                if (!this.lista.length) return;
                 const m = this.lista[this.indice];
+                document.getElementById('nomeMusica').textContent = m.titulo + ' — ' + m.artista;
+                const ytId = ibnExtrairYoutubeId(m.url);
+
+                if (ytId) {
+                    this.modo = 'youtube';
+                    this.garantirAudio();
+                    try { this.audio.pause(); } catch (e) {}
+                    var self = this;
+                    this.garantirYtPlayer(function () {
+                        if (!self.ytPlayer || !self.ytReady) {
+                            setTimeout(function () { self.tocar(); }, 400);
+                            return;
+                        }
+                        try {
+                            if (self.ytVideoIdAtual !== ytId) {
+                                self.ytVideoIdAtual = ytId;
+                                self.ytPlayer.loadVideoById({ videoId: ytId, startSeconds: 0 });
+                            }
+                            self.ytPlayer.setVolume(Math.round(self.volumeAtual * 100));
+                            self.ytPlayer.playVideo();
+                            self._tocandoAgora = true;
+                            self.atualizarBotao(true);
+                        } catch (err) {
+                            self.tentativasErro++;
+                            if (self.tentativasErro <= 8) { self.indice++; self.tocar(); }
+                        }
+                    });
+                    return;
+                }
+
+                this.modo = 'audio';
+                this.garantirAudio();
+                try { if (this.ytPlayer && this.ytReady) this.ytPlayer.pauseVideo(); } catch (e) {}
                 this.audio.src = m.url;
-                document.getElementById('nomeMusica').textContent = m.titulo;
-                document.getElementById('artista').textContent = m.artista;
-                this.audio.play().catch(() => {});
-                this.atualizarBotao(true);
+                this.audio.volume = this.volumeAtual;
+                this.audio.play().then(() => {
+                    this._tocandoAgora = true;
+                    this.atualizarBotao(true);
+                }).catch(() => {});
             },
 
             proxima() { this.indice++; this.tocar(); },
             anterior() { if (this.indice > 0) { this.indice--; this.tocar(); } },
 
             toggle() {
-                if (this.audio.paused) {
-                    // Garante lista da nuvem se chegou depois do init
+                this.garantirAudio();
+                var pausado = true;
+                if (this.modo === 'youtube' && this.ytPlayer && this.ytReady) {
+                    try { pausado = this.ytPlayer.getPlayerState() !== 1; } catch (e) { pausado = true; }
+                } else {
+                    pausado = !this.audio || this.audio.paused;
+                }
+                if (pausado || !this._tocandoAgora) {
                     if (!this.lista.length && REPERTORIO.length) {
                         this.lista = this.embaralhar(REPERTORIO);
                         this.indice = 0;
-                        this.tocar();
-                        return;
                     }
-                    this.audio.play().then(function () {}).catch(function () {});
                     this._tocandoAgora = true;
-                    this.atualizarBotao(true);
+                    this.tocar();
                 } else {
-                    this.audio.pause();
                     this._tocandoAgora = false;
+                    this.pausarTudo();
                     this.atualizarBotao(false);
                 }
             },
 
             atualizarBotao(tocando) {
                 const icone = document.querySelector('#btnPlay i');
-                icone.className = tocando ? 'fa fa-pause' : 'fa fa-play';
-                document.getElementById('iconeMusica').classList.toggle('tocando', tocando);
+                if (icone) icone.className = tocando ? 'fa fa-pause' : 'fa fa-play';
+                var im = document.getElementById('iconeMusica');
+                if (im) im.classList.toggle('tocando', tocando);
             },
 
-            volume(v) { this.audio.volume = v / 100; }
+            volume(v) {
+                this.volumeAtual = Math.max(0, Math.min(1, v / 100));
+                this.garantirAudio();
+                this.audio.volume = this.volumeAtual;
+                try { if (this.ytPlayer && this.ytReady) this.ytPlayer.setVolume(Math.round(this.volumeAtual * 100)); } catch (e) {}
+            }
         };
 
         // ==================================================
@@ -212,14 +369,6 @@
                 }).catch(function () {});
             }
             player.iniciar();
-            player.audio.addEventListener('ended', () => player.proxima());
-            player.audio.addEventListener('playing', () => { player._tocandoAgora = true; player.atualizarBotao(true); });
-            player.audio.addEventListener('pause', () => { player._tocandoAgora = false; });
-            player.audio.addEventListener('error', () => {
-                // pula faixa com URL quebrada
-                player.proxima();
-            });
-            
             document.getElementById('btnPlay').onclick = () => player.toggle();
             document.getElementById('btnProximo').onclick = () => player.proxima();
             document.getElementById('btnAnterior').onclick = () => player.anterior();

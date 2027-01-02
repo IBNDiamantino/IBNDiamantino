@@ -1485,48 +1485,10 @@
         // ==================================================
         // 🎵 PLAYER DE LOUVORES
         // ==================================================
-        const repertorioPadrao = [
-            { titulo: '500 GRAUS', artista: 'THALES ROBERTO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769178280378-d9gm4o.mp3' },
-            { titulo: 'A BOA PARTE', artista: 'FHOP MUSIC', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769178719443-2w3g5b.mp3' },
-            { titulo: 'Á ESPREITA DE TI', artista: 'OS BRAVOS', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770316461660-8yl81.mp3' },
-            { titulo: 'A RESPOSTA', artista: 'THALES ROBERTO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769192874811-awrz.mp3' },
-            { titulo: 'ABRE OS SELOS', artista: 'NÍVEA SOARES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769192422082-dq5lqm.mp3' },
-            { titulo: 'ACENDE OUTRA VEZ', artista: 'JEFFERSON E SUELLEN', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769180031307-nn54nd.mp3' },
-            { titulo: 'ACLAME AO SENHOR', artista: 'FELIPE RODRIGUES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769179563556-brd8l.mp3' },
-            { titulo: 'ACLAME AO SENHOR', artista: 'MEDELY- MORADA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769178214485-04g4k.mp3' },
-            { titulo: 'AGNUS DEI', artista: 'MATEUS BRITO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769195665736-dbu7qf.mp3' },
-            { titulo: 'ÁGUAS PURIFICADORAS+OCEANOS', artista: 'ISAÍAS SAAD', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769195767953-68oitq.mp3' },
-            { titulo: 'ALELUIA (QUEM MUITO FOI PERDOADO)', artista: 'ALESSANDRO VILAS BOAS', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769192303131-qrgzo9.mp3' },
-            { titulo: 'ALÉM DO IMPOSSÍVEL _ PEDRO • BRASAS  FELIPE RODRIGUES  SALVAON', artista: 'IBN Diamantino', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769176011585-hh6q1.mp3' },
-            { titulo: 'AMO O SENHOR', artista: 'FELIPE RODRIGUES feat MARCUS SALLES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1771506252464-l4gwyq.mp3' },
-            { titulo: 'AOS PÉS DA CRUZ', artista: 'ELI SOARES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1771507938545-0fdnyu.mp3' },
-            { titulo: 'APENAS UM DIA NA SUA CASA', artista: 'MATEUS BRITO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770146990442-knxf4.mp3' },
-            { titulo: 'AQUELE QUE HÁ DE VIR', artista: 'ELEVE MUSIC', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770403916345-5rxlm.mp3' },
-            { titulo: 'ATÉ QUE O SENHOR VENHA', artista: 'CULTURA DO CÉU', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769189669291-8qj44k.mp3' },
-            { titulo: 'ATÉ QUE TODA TERRA CANTE', artista: 'GABI SAMPAIO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1771505734164-ks0zgb.mp3' },
-            { titulo: 'BOM COMIGO', artista: 'BEATRIZ CRISTINA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769189809290-vb3hzi.mp3' },
-            { titulo: 'BONDADE DE DEUS', artista: 'ISAÍAS SAAD', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769179972930-0gd3u.mp3' },
-            { titulo: 'CAIA FOGO', artista: 'FERNANDINHO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769179843361-se6z7n.mp3' },
-            { titulo: 'CANÇÃO AO CORDEIRO', artista: 'ISRAEL SALAZAR feat GABRIEL GUEDES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769179015737-rcf9gs.mp3' },
-            { titulo: 'CANÇÃO DE SIMEÃO', artista: 'DROPS', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770144373813-rbygm.mp3' },
-            { titulo: 'CANÇÃO DO APOCALIPSE', artista: 'CAROL BRAGA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769178765272-mjxeo.mp3' },
-            { titulo: 'CANÇÃO DOS REDIMIDOS', artista: 'JULIA VITORIA feat NÍVEA SOARES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770145091104-7y2ceo.mp3' },
-            { titulo: 'CENTRO', artista: 'GUILHERME BAPTISTA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1771506053059-vl6m0d.mp3' },
-            { titulo: 'CLAMO JESUS', artista: 'MARCELO MARKES feat SUED SILVA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770147167731-eo3ps.mp3' },
-            { titulo: 'COLOSSENSES E SUAS LINHAS DE AMOR', artista: 'FHOP MUSIC', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769175381967-3qnd2q.mp3' },
-            { titulo: 'COMUNHÃO', artista: 'GABI SAMPAIO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770317636046-4032q.mp3' },
-            { titulo: 'CONSOLADOR', artista: 'BEATRIZ CRISTINA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770317889266-n7ra9.mp3' },
-            { titulo: 'CORDEIRO E LEÃO', artista: 'JEFFERSON E SUELLEN', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769192142759-h7gpyn.mp3' },
-            { titulo: 'CREIO', artista: 'SARAH BEATRIZ', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770144945536-4kqhsg.mp3' },
-            { titulo: 'CRISTO', artista: 'SOM DO REINO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1771505988941-lk2ojh.mp3' },
-            { titulo: 'CRISTO+ TUDO É TEU', artista: 'DRPOS', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769178023823-2d5xia.mp3' },
-            { titulo: 'DEUS DA MINHA VIDA', artista: 'THALES ROBERTO', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769174410193-wv3ic3.mp3' },
-            { titulo: 'DIGNO DE TUDO', artista: 'CENTRAL 3', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770144581612-4xhjc.mp3' },
-            { titulo: 'DIGNO DE TUDO+TE EXALTAMOS', artista: 'FELIPE RODRIGUES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769190083058-v9mj6o.mp3' },
-            { titulo: 'DIGNO É O SENHOR', artista: 'FELIPE RODRIGUES', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769196203275-kuoj0q.mp3' },
-            { titulo: 'DONO DA MINHA AFEIÇÃO', artista: 'FHOP MUSIC', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1769189580081-s3dez9.mp3' },
-            { titulo: 'É ELE+AGNUS DEI', artista: 'CAROL BRAGA', url: 'https://bkrcnsmnebdzhiwsrtgk.supabase.co/storage/v1/object/public/media/radio/1770144640032-8ift5l.mp3' }
-        ];
+        // Fallback curto — o repertório completo vem de playlist-data.js (IBN_PLAYLIST_PADRAO)
+        const repertorioPadrao = (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO))
+            ? IBN_PLAYLIST_PADRAO
+            : [];
 
         function carregarRepertorio() {
             var completo = (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO) && IBN_PLAYLIST_PADRAO.length > 5)
@@ -1536,8 +1498,23 @@
             if (salvo) {
                 try {
                     var arr = JSON.parse(salvo);
-                    // lista curta de exemplo (3 músicas) não sobrescreve o repertório real
-                    if (Array.isArray(arr) && arr.length > 5) return arr;
+                    if (Array.isArray(arr) && arr.length > 5) {
+                        var yt = 0, supa = 0;
+                        arr.forEach(function (m) {
+                            var u = (m && m.url) || '';
+                            if (/youtube\.com|youtu\.be/i.test(u)) yt++;
+                            if (/supabase\.co\/storage/i.test(u)) supa++;
+                        });
+                        var completoTemYt = completo.some(function (m) {
+                            return /youtube\.com|youtu\.be/i.test((m && m.url) || '');
+                        });
+                        // Lista local antiga só com Supabase quebrado → usa padrão YouTube
+                        if (supa > arr.length * 0.7 && yt < 3 && completoTemYt) {
+                            try { localStorage.setItem('playlistLouvores', JSON.stringify(completo)); } catch (e2) {}
+                            return completo;
+                        }
+                        return arr;
+                    }
                 } catch (e) { /* usa completo */ }
             }
             return completo;
@@ -1560,11 +1537,30 @@
                         if (!snap.exists) return;
                         var d = snap.data() || {};
                         if (!Array.isArray(d.playlist) || d.playlist.length < 3) return;
+                        // Se a nuvem ainda tem só links do Supabase Storage (arquivos sumiram) e
+                        // o padrão local já tem YouTube, não sobrescreve com lista quebrada.
+                        var yt = 0, supa = 0;
+                        d.playlist.forEach(function (m) {
+                            var u = (m && m.url) || '';
+                            if (/youtube\.com|youtu\.be/i.test(u)) yt++;
+                            if (/supabase\.co\/storage/i.test(u)) supa++;
+                        });
+                        var padraoTemYt = false;
+                        try {
+                            if (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO)) {
+                                padraoTemYt = IBN_PLAYLIST_PADRAO.some(function (m) {
+                                    return /youtube\.com|youtu\.be/i.test((m && m.url) || '');
+                                });
+                            }
+                        } catch (e0) {}
+                        if (supa > d.playlist.length * 0.7 && yt < 3 && padraoTemYt) {
+                            console.warn('[IBN] Nuvem com URLs Supabase (provável 400). Mantendo playlist-data.js (YouTube). Admin: Salvar playlist para atualizar a nuvem.');
+                            return;
+                        }
                         REPERTORIO = d.playlist;
                         try { localStorage.setItem('playlistLouvores', JSON.stringify(REPERTORIO)); } catch (eLs) {}
                         if (typeof player !== 'undefined' && player) {
                             player._nuvemAtualizada = true;
-                            // Se ainda não começou a tocar, já embute a lista nova
                             if (!player.estaTocando && (!player.lista || !player.lista.length)) {
                                 try {
                                     player.lista = player.embaralhar(REPERTORIO);
@@ -1586,13 +1582,58 @@
         setTimeout(carregarPlaylistDaNuvem, 2000);
         setTimeout(carregarPlaylistDaNuvem, 6000);
 
+        // Helpers YouTube
+        function ibnExtrairYoutubeId(url) {
+            if (!url || typeof url !== 'string') return null;
+            var m = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+            return m ? m[1] : null;
+        }
+        function ibnEhYoutube(url) {
+            return !!ibnExtrairYoutubeId(url);
+        }
+
+        // Carrega API do YouTube uma vez
+        var _ytApiReady = false;
+        var _ytApiCallbacks = [];
+        function ibnGarantirYtApi(cb) {
+            if (_ytApiReady && window.YT && window.YT.Player) {
+                cb();
+                return;
+            }
+            _ytApiCallbacks.push(cb);
+            if (window._ibnYtLoading) return;
+            window._ibnYtLoading = true;
+            var prev = window.onYouTubeIframeAPIReady;
+            window.onYouTubeIframeAPIReady = function () {
+                _ytApiReady = true;
+                if (typeof prev === 'function') try { prev(); } catch (e) {}
+                var cbs = _ytApiCallbacks.splice(0);
+                cbs.forEach(function (fn) { try { fn(); } catch (e2) {} });
+            };
+            if (!document.getElementById('ibn-yt-api')) {
+                var tag = document.createElement('script');
+                tag.id = 'ibn-yt-api';
+                tag.src = 'https://www.youtube.com/iframe_api';
+                document.head.appendChild(tag);
+            }
+            // Se a API já estava carregada por outro script
+            if (window.YT && window.YT.Player) {
+                window.onYouTubeIframeAPIReady();
+            }
+        }
+
         const player = {
             lista: [],
             indice: -1,
             audio: null,
+            ytPlayer: null,
+            ytReady: false,
+            modo: 'audio', // 'audio' | 'youtube'
+            ytVideoIdAtual: null,
             estaTocando: false,
             desbloqueado: false,
             tentativasErro: 0,
+            volumeAtual: 0.7,
 
             criarAudio() {
                 const a = new Audio();
@@ -1625,6 +1666,85 @@
                 return a;
             },
 
+            garantirYtContainer() {
+                if (document.getElementById('ibn-yt-player')) return;
+                var div = document.createElement('div');
+                div.id = 'ibn-yt-player';
+                // Player mínimo / escondido (YouTube exige iframe visível em alguns navegadores)
+                div.style.cssText = 'position:fixed;width:1px;height:1px;bottom:0;left:0;opacity:0.01;pointer-events:none;z-index:-1;overflow:hidden;';
+                document.body.appendChild(div);
+            },
+
+            garantirYtPlayer(cb) {
+                var self = this;
+                this.garantirYtContainer();
+                if (this.ytPlayer && this.ytReady) {
+                    if (cb) cb();
+                    return;
+                }
+                ibnGarantirYtApi(function () {
+                    if (self.ytPlayer) {
+                        if (cb) cb();
+                        return;
+                    }
+                    try {
+                        self.ytPlayer = new YT.Player('ibn-yt-player', {
+                            height: '1',
+                            width: '1',
+                            playerVars: {
+                                autoplay: 0,
+                                controls: 0,
+                                disablekb: 1,
+                                fs: 0,
+                                modestbranding: 1,
+                                rel: 0,
+                                playsinline: 1,
+                                origin: window.location.origin
+                            },
+                            events: {
+                                onReady: function () {
+                                    self.ytReady = true;
+                                    try { self.ytPlayer.setVolume(Math.round(self.volumeAtual * 100)); } catch (e) {}
+                                    if (cb) cb();
+                                },
+                                onStateChange: function (ev) {
+                                    // 0 = ended
+                                    if (ev.data === 0) {
+                                        self.proxima();
+                                    }
+                                    // 1 = playing
+                                    if (ev.data === 1) {
+                                        self.tentativasErro = 0;
+                                        self.atualizarUI(true);
+                                    }
+                                    // 2 = paused
+                                    if (ev.data === 2 && !self.estaTocando) {
+                                        self.atualizarUI(false);
+                                    }
+                                },
+                                onError: function () {
+                                    self.tentativasErro++;
+                                    if (self.tentativasErro > 8) {
+                                        self.estaTocando = false;
+                                        self.atualizarUI(false);
+                                        var el = document.getElementById('nomeMusica');
+                                        if (el) el.textContent = 'Erro no YouTube — toque Play de novo';
+                                        return;
+                                    }
+                                    if (self.estaTocando) {
+                                        self.indice++;
+                                        self.tocar(true);
+                                    }
+                                }
+                            }
+                        });
+                    } catch (err) {
+                        console.warn('[IBN] YT.Player erro:', err);
+                        if (cb) cb();
+                    }
+                });
+            },
+
             embaralhar(arr) {
                 const a = [...arr];
                 for (let i = a.length - 1; i > 0; i--) {
@@ -1638,6 +1758,17 @@
                 if (!this.audio) this.audio = this.criarAudio();
             },
 
+            pausarTudo() {
+                try {
+                    if (this.audio) this.audio.pause();
+                } catch (e) {}
+                try {
+                    if (this.ytPlayer && this.ytReady && typeof this.ytPlayer.pauseVideo === 'function') {
+                        this.ytPlayer.pauseVideo();
+                    }
+                } catch (e2) {}
+            },
+
             recarregarEReiniciar() {
                 REPERTORIO = carregarRepertorio();
                 if (!REPERTORIO.length) return;
@@ -1647,7 +1778,6 @@
             },
 
             tocar(forcarPlay) {
-                this.garantirAudio();
                 if (this.indice >= this.lista.length) {
                     this.lista = this.embaralhar(REPERTORIO);
                     this.indice = 0;
@@ -1657,13 +1787,60 @@
                 const nome = document.getElementById('nomeMusica');
                 if (nome) nome.textContent = `${m.titulo} — ${m.artista}`;
 
-                // Só troca src se mudou (ajuda no iOS)
+                const ytId = ibnExtrairYoutubeId(m.url);
+                const deveTocar = !!(forcarPlay || this.estaTocando);
+
+                if (ytId) {
+                    // === YouTube ===
+                    this.modo = 'youtube';
+                    this.garantirAudio();
+                    try { this.audio.pause(); } catch (e) {}
+                    var self = this;
+                    this.garantirYtPlayer(function () {
+                        if (!self.ytPlayer || !self.ytReady) {
+                            // API ainda não pronta — tenta de novo em breve
+                            setTimeout(function () { self.tocar(deveTocar); }, 400);
+                            return;
+                        }
+                        try {
+                            if (self.ytVideoIdAtual !== ytId) {
+                                self.ytVideoIdAtual = ytId;
+                                self.ytPlayer.loadVideoById({ videoId: ytId, startSeconds: 0 });
+                            }
+                            self.ytPlayer.setVolume(Math.round(self.volumeAtual * 100));
+                            if (deveTocar) {
+                                self.ytPlayer.playVideo();
+                                self.desbloqueado = true;
+                                self.atualizarUI(true);
+                            } else {
+                                self.ytPlayer.pauseVideo();
+                            }
+                        } catch (err) {
+                            console.warn('[IBN] tocar YT:', err);
+                            self.tentativasErro++;
+                            if (self.estaTocando && self.tentativasErro <= 8) {
+                                self.indice++;
+                                self.tocar(true);
+                            }
+                        }
+                    });
+                    return;
+                }
+
+                // === Áudio direto (MP3 / arquivo) ===
+                this.modo = 'audio';
+                this.garantirAudio();
+                try {
+                    if (this.ytPlayer && this.ytReady) this.ytPlayer.pauseVideo();
+                } catch (e) {}
+
                 if (this.audio.src !== m.url) {
                     this.audio.src = m.url;
                     this.audio.load();
                 }
+                this.audio.volume = this.volumeAtual;
 
-                if (forcarPlay || this.estaTocando) {
+                if (deveTocar) {
                     const playPromise = this.audio.play();
                     if (playPromise && typeof playPromise.then === 'function') {
                         playPromise.then(() => {
@@ -1671,7 +1848,6 @@
                             this.atualizarUI(true);
                         }).catch((err) => {
                             console.warn('play bloqueado/erro:', err);
-                            // iOS: UI não fica como "tocando" se não tocou de verdade
                             this.atualizarUI(false);
                             this.estaTocando = false;
                         });
@@ -1693,9 +1869,20 @@
             // Deve ser chamado SEMPRE a partir de clique/toque do usuário (iOS / PWA)
             toggle() {
                 this.garantirAudio();
-                if (!this.estaTocando || this.audio.paused) {
+                var pausadoAudio = !this.audio || this.audio.paused;
+                var pausadoYt = true;
+                try {
+                    if (this.modo === 'youtube' && this.ytPlayer && this.ytReady) {
+                        var st = this.ytPlayer.getPlayerState();
+                        // 1 = playing
+                        pausadoYt = (st !== 1);
+                    }
+                } catch (e) {}
+
+                var estaPausado = (this.modo === 'youtube') ? pausadoYt : pausadoAudio;
+
+                if (!this.estaTocando || estaPausado) {
                     this.estaTocando = true;
-                    // Se a nuvem atualizou (ou lista vazia), pega o repertório mais recente
                     if (this._nuvemAtualizada || !this.lista.length) {
                         this._nuvemAtualizada = false;
                         this.recarregarEReiniciar();
@@ -1704,20 +1891,19 @@
                     }
                 } else {
                     this.estaTocando = false;
-                    this.audio.pause();
+                    this.pausarTudo();
                     this.atualizarUI(false);
                 }
             },
 
             pausar() {
-                if (!this.audio) return;
-                this.audio.pause();
+                this.pausarTudo();
                 this.atualizarUI(false);
             },
 
             retomar() {
-                if (!this.estaTocando || !this.audio) return;
-                this.audio.play().then(() => this.atualizarUI(true)).catch(() => {});
+                if (!this.estaTocando) return;
+                this.tocar(true);
             },
 
             atualizarUI(tocando) {
@@ -1728,8 +1914,14 @@
             },
 
             volume(v) {
+                this.volumeAtual = Math.max(0, Math.min(1, v / 100));
                 this.garantirAudio();
-                this.audio.volume = Math.max(0, Math.min(1, v / 100));
+                this.audio.volume = this.volumeAtual;
+                try {
+                    if (this.ytPlayer && this.ytReady) {
+                        this.ytPlayer.setVolume(Math.round(this.volumeAtual * 100));
+                    }
+                } catch (e) {}
             }
         };
 

@@ -70,16 +70,30 @@
 
                 <h3 class="font-bold text-sm mb-2">Repertório atual (<span id="qtd">0</span>)</h3>
                 <div id="listaMusicas" class="space-y-2 max-h-80 overflow-y-auto mb-4"></div>
-                <div class="flex flex-wrap gap-2">
+                <div class="flex flex-wrap gap-2 items-center">
                     <button type="button" id="btnSalvarPlaylist" class="bg-secondary text-primary px-4 py-2 rounded-lg font-bold text-sm hover:bg-yellow-400">
                         💾 Salvar playlist
                     </button>
-                    <button type="button" id="btnMigrarUrls" class="bg-primary text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-opacity-90" title="Troca o host antigo pelo Supabase atual">
-                        🔧 Corrigir URLs → Supabase atual
-                    </button>
                     <span id="msgPlaylist" class="text-xs text-gray-500 self-center"></span>
                 </div>
-                <p class="text-xs text-gray-500 mt-2">Áudios ficam no bucket <code>media/radio</code> do Supabase. A lista (títulos/URLs) continua no Firebase para todos os aparelhos.</p>
+                <!-- Ferramentas avançadas: só Gestor Master / Admin Master -->
+                <div id="ferramentasMasterPlaylist" class="hidden mt-3 p-3 rounded-lg border border-indigo-200 bg-indigo-50/60 space-y-2">
+                    <p class="text-xs font-bold text-indigo-800">🔧 Ferramentas Master (só Gestor Master / Admin Master)</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" id="btnMigrarUrls" class="bg-primary text-white px-3 py-1.5 rounded-lg font-bold text-xs hover:bg-opacity-90" title="Troca o host antigo pelo Supabase atual">
+                            🔧 Corrigir URLs → Supabase
+                        </button>
+                        <button type="button" id="btnImportarPadrao" class="bg-green-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs hover:bg-green-800" title="APAGA a lista atual e coloca o repertório padrão YouTube no lugar. Depois clique em Salvar playlist para publicar na nuvem.">
+                            📥 Carregar lista padrão YouTube
+                        </button>
+                        <label class="bg-gray-700 text-white px-3 py-1.5 rounded-lg font-bold text-xs hover:bg-gray-800 cursor-pointer inline-flex items-center gap-1" title="APAGA a lista atual e importa o JSON no lugar. Depois clique em Salvar playlist.">
+                            📂 Importar JSON
+                            <input type="file" id="inputImportJson" accept=".json,application/json" class="hidden">
+                        </label>
+                    </div>
+                    <p class="text-xs text-amber-800">Se os áudios antigos derem HTTP 400: use <strong>Carregar lista padrão YouTube</strong> e depois <strong>Salvar playlist</strong> para publicar na nuvem. Isso só preenche o repertório inicial — a playlist <strong>não tem limite</strong> de faixas.</p>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Prefira <strong>links do YouTube</strong> (tocam no navegador). Pode <strong>adicionar quantas músicas quiser</strong>, reordenar, remover e salvar. Não há limite de quantidade. A lista fica no <strong>Firebase</strong> para todos os aparelhos.</p>
                 <p class="text-xs text-gray-500 mt-2">Ao <strong>Salvar playlist</strong>, a lista sobe para o <strong>Firebase</strong> e fica disponível em todos os aparelhos. O Master pode baixar um backup JSON no Painel → Diagnóstico.</p>
 
             </section>
@@ -119,7 +133,7 @@
     var KEY_PL = 'playlistLouvores';
     var KEY_BN = 'ibn_banners_config';
 
-    // Repertório completo (~180 louvores da rádio) — não os 3 de exemplo
+    // Repertório padrão (playlist-data.js) — não os 3 de exemplo; a lista no admin pode crescer sem limite
     var PADRAO = (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO) && IBN_PLAYLIST_PADRAO.length)
         ? IBN_PLAYLIST_PADRAO.slice()
         : [
@@ -169,12 +183,37 @@
         } catch (e) { return false; }
     }
 
+    function podeVerFerramentasMaster(user) {
+        if (!user) return false;
+        try { if (typeof ehContaMasterSistema === 'function' && ehContaMasterSistema(user)) return true; } catch (e1) {}
+        try { if (typeof isGestorMaster === 'function' && isGestorMaster(user)) return true; } catch (e2) {}
+        var id = String(user.id || '').toLowerCase();
+        var em = String(user.email || '').toLowerCase().trim();
+        var nome = String(user.nome || '').toLowerCase().trim();
+        if (id === 'gestor-master' || id === 'admin-master') return true;
+        if (em === 'gestor@ibndiamantino.com.br' || em === 'admin@ibndiamantino.com.br') return true;
+        if (nome === 'gestor master' || nome === 'admin master') return true;
+        // funcoes: ['master'] nas contas mestras
+        if (Array.isArray(user.funcoes) && user.funcoes.some(function (f) {
+            return String(f || '').toLowerCase() === 'master';
+        })) return true;
+        return false;
+    }
+
     var u = usuarioOk();
     if (!u) return;
     document.getElementById('semPermissao').classList.add('hidden');
     document.getElementById('conteudoAdmin').classList.remove('hidden');
     document.getElementById('nomeAdmin').textContent = u.nome || u.email || 'Admin';
     garantirFirebase();
+
+    // Secretaria / pastor / assistente: só o fluxo normal (adicionar, ordenar, salvar).
+    // Importar JSON / carregar lista completa / migrar host: só Master.
+    var boxMaster = document.getElementById('ferramentasMasterPlaylist');
+    if (boxMaster) {
+        if (podeVerFerramentasMaster(u)) boxMaster.classList.remove('hidden');
+        else boxMaster.classList.add('hidden');
+    }
 
     /* ——— Playlist ——— */
     var lista = [];
@@ -359,7 +398,7 @@
 
         lista.push({ titulo: titulo, artista: artista || '—', url: url });
         document.getElementById('formAdd').reset();
-        tipoUrl.value = 'upload';
+        tipoUrl.value = 'youtube';
         atualizarCamposTipo();
         renderPlaylist();
         if (msg) msg.textContent = 'Adicionada (lembre de salvar).';
@@ -380,6 +419,11 @@
     document.getElementById('btnSalvarPlaylist').addEventListener('click', salvarPlaylistLocalENuvem);
 
     document.getElementById('btnMigrarUrls').addEventListener('click', function () {
+        if (!podeVerFerramentasMaster(u)) {
+            var msg0 = document.getElementById('msgPlaylist');
+            if (msg0) msg0.textContent = 'Só Gestor Master / Admin Master pode migrar URLs.';
+            return;
+        }
         var n = migrarListaUrls();
         renderPlaylist();
         var msg = document.getElementById('msgPlaylist');
@@ -387,6 +431,78 @@
             ? (n + ' URL(s) apontando para o Supabase atual. Clique em Salvar playlist.')
             : 'Nenhuma URL antiga encontrada (já estão no host atual ou são YouTube).';
     });
+
+    function normalizarItemPlaylist(x) {
+        if (!x || typeof x !== 'object') return null;
+        var titulo = String(x.titulo || x.title || x.nome || '').trim();
+        var artista = String(x.artista || x.artist || x.ministerio || '—').trim();
+        var url = String(x.url || x.link || x.youtube || '').trim();
+        if (!titulo || !url) return null;
+        return { titulo: titulo, artista: artista || '—', url: url };
+    }
+
+    function aplicarNovaLista(arr, origem) {
+        var msg = document.getElementById('msgPlaylist');
+        var limpa = [];
+        (arr || []).forEach(function (x) {
+            var it = normalizarItemPlaylist(x);
+            if (it) limpa.push(it);
+        });
+        if (limpa.length < 3) {
+            if (msg) msg.textContent = 'Lista inválida ou muito curta (' + limpa.length + ').';
+            return;
+        }
+        // Substitui a lista inteira (não mescla com a antiga)
+        lista = limpa;
+        try { localStorage.setItem(KEY_PL, JSON.stringify(lista)); } catch (eLs) {}
+        renderPlaylist();
+        if (msg) msg.textContent = 'Lista antiga substituída por ' + limpa.length + ' músicas (' + (origem || 'arquivo') + '). Clique em Salvar playlist para publicar na nuvem e apagar a antiga para todos.';
+    }
+
+    function exigirMasterOuAvisar() {
+        if (podeVerFerramentasMaster(u)) return true;
+        var msg = document.getElementById('msgPlaylist');
+        if (msg) msg.textContent = 'Só Gestor Master / Admin Master pode importar lista completa ou JSON.';
+        return false;
+    }
+
+    var btnImp = document.getElementById('btnImportarPadrao');
+    if (btnImp) btnImp.addEventListener('click', function () {
+        if (!exigirMasterOuAvisar()) return;
+        var src = (typeof IBN_PLAYLIST_PADRAO !== 'undefined' && Array.isArray(IBN_PLAYLIST_PADRAO))
+            ? IBN_PLAYLIST_PADRAO
+            : PADRAO;
+        aplicarNovaLista(src, 'playlist-data.js (YouTube)');
+    });
+
+    var inputJson = document.getElementById('inputImportJson');
+    if (inputJson) inputJson.addEventListener('change', function (ev) {
+        if (!exigirMasterOuAvisar()) { ev.target.value = ''; return; }
+        var file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+            try {
+                var data = JSON.parse(reader.result);
+                var arr = null;
+                if (Array.isArray(data)) arr = data;
+                else if (data && Array.isArray(data.playlist)) arr = data.playlist;
+                else if (data && Array.isArray(data.itens)) arr = data.itens;
+                else if (data && Array.isArray(data.musicas)) arr = data.musicas;
+                aplicarNovaLista(arr, file.name);
+            } catch (err) {
+                var msg = document.getElementById('msgPlaylist');
+                if (msg) msg.textContent = 'JSON inválido: ' + (err && err.message);
+            }
+            ev.target.value = '';
+        };
+        reader.readAsText(file);
+    });
+
+    var btnMig = document.getElementById('btnMigrarUrls');
+    if (btnMig) {
+        // re-bind only if master; the previous listener may still exist — add guard inside by replacing
+    }
 
     /* ——— Banner ——— */
     var banners = { itens: [], ativoId: null };
@@ -519,13 +635,31 @@
                 var d = snap.data() || {};
                 // Nuvem prevalece, mas só se não for a lista curta de exemplo (3 músicas)
                 if (Array.isArray(d.playlist) && d.playlist.length && !pareceListaCurtaExemplo(d.playlist)) {
-                    lista = d.playlist;
-                    localStorage.setItem(KEY_PL, JSON.stringify(lista));
+                    var yt = 0, supa = 0;
+                    d.playlist.forEach(function (m) {
+                        var uu = (m && m.url) || '';
+                        if (/youtube\.com|youtu\.be/i.test(uu)) yt++;
+                        if (/supabase\.co\/storage/i.test(uu)) supa++;
+                    });
+                    var padraoTemYt = PADRAO.some(function (m) {
+                        return /youtube\.com|youtu\.be/i.test((m && m.url) || '');
+                    });
+                    // Troca automática pela lista YouTube completa: só Master (secretaria vê a lista da nuvem como sempre)
+                    if (supa > d.playlist.length * 0.7 && yt < 3 && padraoTemYt && podeVerFerramentasMaster(u)) {
+                        lista = PADRAO.slice();
+                        localStorage.setItem(KEY_PL, JSON.stringify(lista));
+                        console.warn('[IBN admin] Nuvem com URLs quebradas. Lista YouTube carregada para Master — clique Salvar para publicar.');
+                    } else {
+                        lista = d.playlist;
+                        localStorage.setItem(KEY_PL, JSON.stringify(lista));
+                    }
                 } else if ((!d.playlist || !d.playlist.length || pareceListaCurtaExemplo(d.playlist)) && PADRAO.length > 5) {
-                    // Nuvem vazia ou só exemplo → usa repertório completo e sobe para a nuvem
+                    // Nuvem vazia ou só exemplo → Master sobe o padrão; demais só usam localmente se já tiverem
                     lista = PADRAO.slice();
                     localStorage.setItem(KEY_PL, JSON.stringify(lista));
-                    try { salvarMidiaNuvem(); } catch (eUp) {}
+                    if (podeVerFerramentasMaster(u)) {
+                        try { salvarMidiaNuvem(); } catch (eUp) {}
+                    }
                 }
                 if (d.banners && Array.isArray(d.banners)) {
                     banners.itens = d.banners;
