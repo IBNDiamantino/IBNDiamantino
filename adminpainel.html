@@ -168,11 +168,14 @@
                         🔗 Conectar Google Drive
                     </button>
                     <button type="button" id="btnDriveEnviar" class="bg-blue-900 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-blue-950">
-                        ☁️ Enviar backup ao Drive
+                        ☁️ Backup Playlist ao Drive
+                    </button>
+                    <button type="button" id="btnDriveBackupCompleto" class="bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-bold hover:bg-purple-800">
+                        📦 Backup Completo ao Drive
                     </button>
                 </div>
                 <p id="driveStatus" class="text-xs text-gray-600 mb-1">Drive: nao conectado. Conta alvo: <strong>ibndiamantino77@gmail.com</strong>.</p>
-                <p class="text-xs text-gray-500 mb-2">Envio ao Drive exige Client ID do Google (uma vez). Sem isso, use baixar JSON.</p>
+                <p class="text-xs text-gray-500 mb-2">Envio ao Drive exige Client ID do Google (uma vez). Sem isso, use baixar JSON. Backup completo = dados estruturados (não baixa as fotos, só links).</p>
                 <div id="diagResultados" class="space-y-2 text-sm font-mono bg-slate-50 border rounded-xl p-3 min-h-[4rem] text-slate-800">
                     <p class="text-gray-400 font-sans">Clique em testar para ver o status de cada serviço.</p>
                 </div>
@@ -3410,6 +3413,181 @@
     } catch (e4) { alert('Falha ao gerar backup.'); }
   }
 
+  // ===== Backup Completo (dados estruturados → Google Drive) =====
+  function _fsCollectionToArray(colName) {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.firestore) return resolve([]);
+        firebase.firestore().collection(colName).get()
+          .then(function (snap) {
+            var arr = [];
+            snap.forEach(function (doc) {
+              var d = doc.data() || {};
+              d._id = doc.id;
+              arr.push(d);
+            });
+            resolve(arr);
+          })
+          .catch(function () { resolve([]); });
+      } catch (e) { resolve([]); }
+    });
+  }
+
+  function _fsDoc(colName, docId) {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof firebase === 'undefined' || !firebase.firestore) return resolve(null);
+        firebase.firestore().collection(colName).doc(docId).get()
+          .then(function (snap) {
+            if (!snap.exists) return resolve(null);
+            var d = snap.data() || {};
+            d._id = snap.id;
+            resolve(d);
+          })
+          .catch(function () { resolve(null); });
+      } catch (e) { resolve(null); }
+    });
+  }
+
+  function _sbSelect(table) {
+    return new Promise(function (resolve) {
+      try {
+        if (typeof supabase === 'undefined' || typeof SUPABASE_URL === 'undefined') return resolve([]);
+        var client = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        client.from(table).select('*').then(function (res) {
+          if (res.error) return resolve([]);
+          resolve(res.data || []);
+        }).catch(function () { resolve([]); });
+      } catch (e) { resolve([]); }
+    });
+  }
+
+  function _uploadJsonToDrive(token, nomeArquivo, payload, box, labelOk) {
+    var meta = { name: nomeArquivo, mimeType: 'application/json' };
+    var boundary = 'ibn_boundary_' + Date.now();
+    var crlf = '\r\n';
+    var body =
+      '--' + boundary + crlf +
+      'Content-Type: application/json; charset=UTF-8' + crlf + crlf +
+      JSON.stringify(meta) + crlf +
+      '--' + boundary + crlf +
+      'Content-Type: application/json' + crlf + crlf +
+      JSON.stringify(payload, null, 2) + crlf +
+      '--' + boundary + '--';
+    return fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Bearer ' + token,
+        'Content-Type': 'multipart/related; boundary=' + boundary
+      },
+      body: body
+    }).then(function (r) {
+      return r.json().then(function (data) { return { ok: r.ok, status: r.status, data: data }; });
+    }).then(function (res) {
+      if (res.ok && res.data && res.data.id) {
+        var link = 'https://drive.google.com/file/d/' + res.data.id + '/view';
+        if (box) {
+          box.innerHTML = '<div class="text-emerald-700"><span class="font-bold">✅ ' + (labelOk || 'Backup enviado') + '</span> — <a class="underline" target="_blank" rel="noopener" href="' + link + '">Abrir no Drive</a></div>';
+        }
+        atualizarDriveStatus('Ultimo envio OK.');
+        return true;
+      } else {
+        var errMsg = (res.data && res.data.error && res.data.error.message) || ('HTTP ' + res.status);
+        if (res.status === 401 || res.status === 403) {
+          driveClearToken();
+          errMsg += ' — conecte o Drive de novo.';
+        }
+        if (box) box.innerHTML = '<div class="text-red-700 font-bold">❌ Falha: ' + errMsg + '</div>';
+        atualizarDriveStatus();
+        return false;
+      }
+    });
+  }
+
+  function enviarBackupCompletoAoDrive() {
+    var token = driveGetToken();
+    if (!token) {
+      alert('Conecte o Google Drive primeiro com ibndiamantino77@gmail.com.');
+      return;
+    }
+    var box = el('diagResultados');
+    if (box) box.innerHTML = '<p class="text-gray-500 font-sans">Coletando dados para backup completo… (pode demorar alguns segundos)</p>';
+
+    var colecoesFS = [
+      'membros', 'visitantes', 'fotos', 'fotos_celulas', 'relatorios_celula',
+      'pedidos_oracao', 'atividades', 'escalas_celula', 'escalas_ministerio',
+      'inscritos_eventos', 'teologia_conteudos', 'teologia_inscricoes'
+    ];
+    var docsConfig = [
+      'lista_celulas', 'eventos_site', 'site_midia', 'avisos_dia',
+      'eventos_notifs', 'agenda_futebol_homens', 'catalogo_futebol_homens',
+      'escalas_todas', 'membros_excluidos', 'textos_ministerios'
+    ];
+    var tabelasSB = ['eventos', 'inscritos_eventos', 'teologia_conteudos', 'teologia_inscricoes'];
+
+    var promises = [];
+    // Firestore collections
+    colecoesFS.forEach(function (c) {
+      promises.push(_fsCollectionToArray(c).then(function (arr) { return { tipo: 'fs_col', nome: c, dados: arr }; }));
+    });
+    // Firestore config docs
+    docsConfig.forEach(function (d) {
+      promises.push(_fsDoc('config', d).then(function (doc) { return { tipo: 'fs_doc', nome: 'config/' + d, dados: doc }; }));
+    });
+    // Supabase tables
+    tabelasSB.forEach(function (t) {
+      promises.push(_sbSelect(t).then(function (arr) { return { tipo: 'sb', nome: t, dados: arr }; }));
+    });
+    // Playlist
+    promises.push(obterPlaylistParaBackup().then(function (pack) {
+      return { tipo: 'playlist', nome: 'playlist', dados: pack.lista || [], origem: pack.origem || '' };
+    }));
+
+    Promise.all(promises).then(function (partes) {
+      var backup = {
+        tipo: 'ibn-backup-completo',
+        versao: 1,
+        exportadoEm: new Date().toISOString(),
+        site: 'ibndiamantino.com.br',
+        resumo: {},
+        firestore: { collections: {}, config: {} },
+        supabase: {},
+        playlist: { lista: [], origem: '' }
+      };
+
+      partes.forEach(function (p) {
+        if (p.tipo === 'fs_col') {
+          backup.firestore.collections[p.nome] = p.dados;
+          backup.resumo[p.nome] = (p.dados && p.dados.length) || 0;
+        } else if (p.tipo === 'fs_doc') {
+          backup.firestore.config[p.nome.replace('config/', '')] = p.dados;
+          backup.resumo[p.nome] = p.dados ? 1 : 0;
+        } else if (p.tipo === 'sb') {
+          backup.supabase[p.nome] = p.dados;
+          backup.resumo['sb_' + p.nome] = (p.dados && p.dados.length) || 0;
+        } else if (p.tipo === 'playlist') {
+          backup.playlist.lista = p.dados;
+          backup.playlist.origem = p.origem;
+          backup.resumo.playlist = (p.dados && p.dados.length) || 0;
+        }
+      });
+
+      // Tamanho aproximado
+      var jsonStr = JSON.stringify(backup);
+      var tamanhoMB = (jsonStr.length / (1024 * 1024)).toFixed(2);
+      backup.resumo._tamanhoAproxMB = tamanhoMB;
+
+      var nome = 'ibn-backup-completo-' + new Date().toISOString().slice(0, 10) + '.json';
+      if (box) box.innerHTML = '<p class="text-gray-500 font-sans">Enviando backup completo (~' + tamanhoMB + ' MB) ao Drive…</p>';
+
+      return _uploadJsonToDrive(token, nome, backup, box, 'Backup Completo enviado ao Google Drive (~' + tamanhoMB + ' MB)');
+    }).then(function () {
+      if (el('diagQuando')) el('diagQuando').textContent = new Date().toLocaleString('pt-BR');
+    }).catch(function (err) {
+      if (box) box.innerHTML = '<div class="text-red-700">❌ Erro no backup completo: ' + (err && err.message ? err.message : String(err)) + '</div>';
+    });
+  }
+
   function boot() {
     if (!podeVerDiagnostico()) return;
     var card = el('cardDiagnosticoMaster');
@@ -3419,6 +3597,7 @@
     if (el('btnDiagBackupPlaylist')) el('btnDiagBackupPlaylist').onclick = baixarBackupPlaylist;
     if (el('btnDriveConectar')) el('btnDriveConectar').onclick = conectarGoogleDrive;
     if (el('btnDriveEnviar')) el('btnDriveEnviar').onclick = enviarBackupAoDrive;
+    if (el('btnDriveBackupCompleto')) el('btnDriveBackupCompleto').onclick = enviarBackupCompletoAoDrive;
     atualizarDriveStatus();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 400); });
